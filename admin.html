@@ -96,6 +96,7 @@ input.s:focus{border-color:var(--gold)}
 .modal .box{background:var(--panel);border:1px solid var(--line);padding:22px;max-width:420px}
 .modal h4{font-family:'Teko';font-size:32px;text-transform:uppercase;line-height:1}
 .modal p{color:var(--mute);font-weight:600;margin:8px 0 16px}
+.modal .ebox{max-width:560px;width:100%;max-height:92vh;overflow:auto}.eg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eg label{font-family:'Russo One';font-size:11px;letter-spacing:1px;color:var(--mute)}.eg input,.eg select{display:block;width:100%;margin-top:4px;background:#0e1017;border:1px solid var(--line);padding:9px 10px;color:var(--text);font:600 15px inherit;outline:none}.eg input:focus{border-color:var(--gold)}@media(max-width:520px){.eg{grid-template-columns:1fr}}
 .demo{background:rgba(255,196,40,.1);border:1px dashed rgba(255,196,40,.5);padding:8px 12px;font-weight:700;font-size:14px;margin-top:12px;color:var(--gold)}
 .chip{font-family:'Russo One';font-size:11px;letter-spacing:1px;padding:3px 8px}
 .chip.up{color:var(--mute);background:var(--panel2)}
@@ -283,6 +284,12 @@ input.s:focus{border-color:var(--gold)}
   </div>
 </div>
 
+<div class="modal" id="emod"><div class="box ebox"><h4>Edit player</h4><p>Fix the player's details. Duplicate tag, WhatsApp number and email checks still apply.</p>
+  <div class="eg"><label>Name<input id="peName" maxlength="60"></label><label>In-game name<input id="peIgn" maxlength="30"></label>
+  <label>Player tag<input id="peTag" maxlength="14"></label><label>Town Hall<select id="peTh"><option value="19">TH19</option><option value="18">TH18</option><option value="17">TH17</option><option value="16">TH16</option></select></label>
+  <label>WhatsApp (with country code)<input id="pePhone" maxlength="20" inputmode="tel"></label><label>Email<input id="peEmail" maxlength="80" type="email"></label>
+  <label>YouTube<input id="peYt" maxlength="60"></label><label>Instagram / Discord<input id="peSoc" maxlength="60"></label></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn ghost" id="peNo">Cancel</button><button class="btn" id="peYes">Save changes</button></div></div></div>
 <div class="modal" id="modal"><div class="box"><h4 id="mT"></h4><p id="mP"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" id="mNo">Cancel</button><button class="btn" id="mYes">Confirm</button></div></div></div>
 <div class="toast" id="toast"></div>
 
@@ -554,6 +561,11 @@ const MOCK={
     if(a==='autoRemind'){this.d.ar=!!x.on;return{ok:true}}
     if(a==='quota')return{ok:true,quota:this.d.quota};
     if(a==='resend'){const p=Object.values(this.d.P).flat().find(p=>p.tag===x.tag);p.mail='Sent now';return{ok:true}}
+    if(a==='editplayer'){const all=Object.values(this.d.P).flat();const p=all.find(q=>q.tag===x.tag);if(!p)return{ok:false,error:'player'};const n=x.p;let tg=String(n.tag||'').toUpperCase().replace(/\s/g,'');if(tg&&tg[0]!=='#')tg='#'+tg;
+      if(!n.name||!n.ign)return{ok:false,error:'missing'};if(all.some(q=>q!==p&&q.tag===tg))return{ok:false,error:'duplicate'};if(all.some(q=>q!==p&&q.email===n.email))return{ok:false,error:'email_used'};
+      const oth=Object.keys(this.d.P).find(t=>this.d.P[t].includes(p));if(n.th!==oth&&this.d.ms.some(m=>m.p1.tag===p.tag||m.p2.tag===p.tag))return{ok:false,error:'in_bracket'};
+      this.d.ms.forEach(m=>['p1','p2'].forEach(k=>{if(m[k].tag===p.tag){m[k].tag=tg;m[k].name=n.ign}}));Object.assign(p,{name:n.name,ign:n.ign,tag:tg,phone:n.phone,email:n.email,yt:n.yt,social:n.social});
+      if(n.th!==oth){this.d.P[oth]=this.d.P[oth].filter(q=>q!==p);this.d.P[n.th].push(p)}return{ok:true}}
     if(a==='delete'){const tag=x.tag;if(this.d.ms.some(m=>m.p1.tag===tag||m.p2.tag===tag))return{ok:false,error:'in_bracket'};for(const th in this.d.P)this.d.P[th]=this.d.P[th].filter(p=>p.tag!==tag);return{ok:true}}
     if(a==='clanmail'){const L=this.d.P[x.th].filter(p=>x.audience==='all'||p.q);this.d.clans[x.th].main={clanName:x.clanName,clanTag:x.clanTag,when:x.when,note:x.note};if(x.preview){const LG=document.querySelector('header img')?document.querySelector('header img').src:'';return{ok:true,count:L.length,quota:this.d.quota,html:emailClan_({th:x.th,ign:L[0]?L[0].ign:'Player',clanName:x.clanName,clanTag:x.clanTag,when:x.when,note:x.note,live:this.d.links[x.th]||''},{url:'https://mjgaming-coc.netlify.app',youtube:'https://www.youtube.com/@Mariya-MALU',logo:LG}).html}}
       if(!L.length)return{ok:false,error:'no_recipients'};L.forEach(p=>p.clan='Sent now');this.d.quota-=L.length;return{ok:true,sent:L.length,failed:0,quota:this.d.quota}}
@@ -588,7 +600,7 @@ const MOCK={
 /* ---------- UI helpers ---------- */
 function toast(t,bad){const el=$('#toast');el.textContent=t;el.className='toast show'+(bad?' bad':'');clearTimeout(el._t);el._t=setTimeout(()=>el.className='toast',2600)}
 function ask(title,text){return new Promise(res=>{$('#mT').textContent=title;$('#mP').textContent=text;$('#modal').classList.add('show');$('#mYes').onclick=()=>{$('#modal').classList.remove('show');res(true)};$('#mNo').onclick=()=>{$('#modal').classList.remove('show');res(false)}})}
-const ERR={pre_clan:'Save the pre-knockout clan details first',no_selected:'Select at least one player to invite',site_url:'Set SITE_URL in Code.gs first (README step 6). The check-in link needs your site address.',time:'Enter a valid time',in_bracket:'This player is in the bracket. Change their bracket slot first, then delete.',clan:'Enter the clan name and clan tag',no_recipients:'No players to send to. Tick the final 16 first, or choose Everyone.',quota:'Not enough emails left today. Try again tomorrow or send to fewer players.',reply:'Write a reply first',mail:'Email could not be sent',url:'Paste a YouTube link (youtube.com or youtu.be)',stars:'Pick the stars first',done:'Match already has a result. Clear it first.',pin:'Wrong PIN',locked:'Too many wrong PINs. Try again in 10 minutes.',final_full:'Final 16 is already full. Untick someone first.',has_results:'Results already entered for this TH.',no_qualified:'Tick at least 2 players for the final 16 first.',tie:'It\'s a tie. Pick the winner with "Decide manually".',players:'Both players must be set first.',server:'Server error, try again.'};
+const ERR={missing:'Name and in-game name are required',tag:'That player tag is not valid',th:'Pick a Town Hall',phone:'Enter a valid WhatsApp number with country code',email:'Enter a valid email',duplicate:'Another player already uses this tag',phone_used:'Another player already uses this WhatsApp number',email_used:'Another player already uses this email',player:'Player not found. Refresh and try again.',pre_clan:'Save the pre-knockout clan details first',no_selected:'Select at least one player to invite',site_url:'Set SITE_URL in Code.gs first (README step 6). The check-in link needs your site address.',time:'Enter a valid time',in_bracket:'This player is in the bracket. Clear their bracket slot first (Town Hall cannot change while they are in the bracket).',clan:'Enter the clan name and clan tag',no_recipients:'No players to send to. Tick the final 16 first, or choose Everyone.',quota:'Not enough emails left today. Try again tomorrow or send to fewer players.',reply:'Write a reply first',mail:'Email could not be sent',url:'Paste a YouTube link (youtube.com or youtu.be)',stars:'Pick the stars first',done:'Match already has a result. Clear it first.',pin:'Wrong PIN',locked:'Too many wrong PINs. Try again in 10 minutes.',final_full:'Final 16 is already full. Untick someone first.',has_results:'Results already entered for this TH.',no_qualified:'Tick at least 2 players for the final 16 first.',tie:'It\'s a tie. Pick the winner with "Decide manually".',players:'Both players must be set first.',server:'Server error, try again.'};
 
 /* ---------- login ---------- */
 async function login(){
@@ -621,17 +633,22 @@ function render(){
   if(VIEW==='players')renderPlayers();else if(VIEW==='matches')renderMatches();else if(VIEW==='emails')renderEmails();else if(VIEW==='site')renderSite();else renderSupport();
 }
 /* ---------- players ---------- */
+function editPlayer(p){if(!p)return;const f={peName:p.name,peIgn:p.ign,peTag:p.tag,peTh:TH,pePhone:p.phone,peEmail:p.email,peYt:p.yt,peSoc:p.social};for(const k in f)$('#'+k).value=f[k]==null?'':String(f[k]);
+  $('#emod').classList.add('show');$('#peNo').onclick=()=>$('#emod').classList.remove('show');
+  $('#peYes').onclick=async()=>{const b=$('#peYes');b.disabled=true;const j=await api('editplayer',{tag:p.tag,p:{name:$('#peName').value,ign:$('#peIgn').value,tag:$('#peTag').value,th:$('#peTh').value,phone:$('#pePhone').value,email:$('#peEmail').value,yt:$('#peYt').value,social:$('#peSoc').value}});b.disabled=false;
+    if(j.ok){$('#emod').classList.remove('show');toast('Player details updated');await loadAll()}else toast(ERR[j.error]||'Failed',true)}}
 function renderPlayers(){
   const list=PLAYERS[TH]||[]; const q=list.filter(p=>p.q).length;
   $('#qCount').textContent=q+' / '+FINAL; $('#regCount').textContent=list.length+' registered · tick the final '+FINAL;
   const term=$('#search').value.trim().toLowerCase();
   const rows=list.filter(p=>!term||[p.name,p.ign,p.tag].join(' ').toLowerCase().includes(term)).sort((a,b)=>(b.q-a.q));
-  $('#plist').innerHTML=rows.length?rows.map(p=>{const wa=String(p.phone||'').replace(/\D/g,'');const mok=String(p.mail||'').startsWith('Sent');
+  $('#plist').innerHTML=rows.length?rows.map(p=>{let wa=String(p.phone||'').replace(/\D/g,'').replace(/^00/,'');if(wa.length===10)wa='91'+wa;const mok=String(p.mail||'').startsWith('Sent');
     return `<div class="pl ${p.q?'q':''}"><button class="tick" data-tag="${esc(p.tag)}" data-on="${p.q?0:1}">${p.q?'<i class="fa-solid fa-check"></i>':''}</button>
     <div class="nm">${esc(p.ign)}<small>${esc(p.name)} · ${esc(p.tag)}</small><span class="em">${esc(p.email||'')}</span></div>
     <div class="acts">${p.mail?`<span class="mchip ${mok?'ok':'bad'}" title="${esc(p.mail)}">${mok?'<i class="fa-solid fa-envelope-circle-check"></i> WELCOME SENT':'<i class="fa-solid fa-triangle-exclamation"></i> MAIL FAILED'}</span>`:''}${String(p.clan||'').startsWith('Sent')?'<span class="mchip clan"><i class="fa-solid fa-flag"></i> CLAN SENT</span>':''}${p.q?(p.ci?'<span class="mchip ok" title="'+esc(p.ci)+'"><i class="fa-solid fa-circle-check"></i> CHECKED IN</span><button class="ib cit" data-tag="'+esc(p.tag)+'" data-on="0">Undo check-in</button>':'<button class="ib cit" data-tag="'+esc(p.tag)+'" data-on="1">Check in</button>'):''}
-    ${wa?`<a class="wa" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="ib resend" data-tag="${esc(p.tag)}">Resend mail</button><button class="ib del" data-tag="${esc(p.tag)}" data-ign="${esc(p.ign)}">Delete</button></div></div>`}).join(''):'<div class="bar"><span class="muted">No registrations yet.</span></div>';
+    ${wa?`<a class="wa" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="ib edit" data-tag="${esc(p.tag)}"><i class="fa-solid fa-pen"></i> Edit</button><button class="ib resend" data-tag="${esc(p.tag)}">Resend mail</button><button class="ib del" data-tag="${esc(p.tag)}" data-ign="${esc(p.ign)}">Delete</button></div></div>`}).join(''):'<div class="bar"><span class="muted">No registrations yet.</span></div>';
   $$('#plist .cit').forEach(b=>b.onclick=async()=>{b.disabled=true;const j=await api('checkinSet',{tag:b.dataset.tag,on:b.dataset.on==='1'});toast(j.ok?(b.dataset.on==='1'?'Checked in':'Check-in removed'):ERR[j.error]||'Failed',!j.ok);await loadAll()});
+  $$('#plist .ib.edit').forEach(b=>b.onclick=()=>editPlayer(list.find(p=>p.tag===b.dataset.tag)));
   $$('.resend').forEach(b=>b.onclick=async()=>{b.disabled=true;const j=await api('resend',{tag:b.dataset.tag});toast(j.ok?'Welcome email sent again':'Email failed: '+(j.detail||''),!j.ok);await loadAll()});
   $$('#plist .ib.del').forEach(b=>b.onclick=async()=>{if(!await ask('Delete '+b.dataset.ign+'?','This removes the registration permanently. The player can register again afterwards.'))return;
     const j=await api('delete',{tag:b.dataset.tag});toast(j.ok?'Registration deleted':ERR[j.error]||'Failed',!j.ok);await loadAll()});
