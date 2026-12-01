@@ -277,7 +277,41 @@ function register_(d) {
   return json_({ ok: true, counts: c, mailed: String(mail).indexOf('Sent') === 0 });
 }
 
+function boot_(who) {               // everything the admin panel needs, all Town Halls, in one request
+      const all = matAll_();
+      if (THS.some(t => !all.some(m => m.th === t))) {
+        const l2 = LockService.getScriptLock();
+        if (l2.tryLock(10000)) { try { THS.forEach(ensureBracket_); } finally { l2.releaseLock(); } }
+      }
+      const st = publicState_();
+      st.matches = matAll_().map(m => { const o = Object.assign({}, m); delete o.row; return o; });
+      const raw = settings_(), chalAll = {}, clanAll = {}, players = {};
+      THS.forEach(t => { chalAll[t] = jget_(raw, 'chal_' + t, { on: false, title: '', items: [] });
+        clanAll[t] = { main: clanOr_(jget_(raw, 'clan' + t, null), t, 'main'), pre: clanOr_(jget_(raw, 'pre' + t, null), t, 'pre') }; });
+      const rows = regRows_();
+      THS.forEach(t => { players[t] = rows.filter(r => String(r[4]) === 'TH' + t).map(r => ({
+        name: r[1], ign: r[2], tag: r[3], phone: r[5], email: r[6], yt: r[7], social: r[8], q: r[11] === 'Yes', mail: r[12], clan: r[13], ci: r[14] ? String(r[14]) : '', pre: r[15] ? String(r[15]) : '', at: r[0] ? new Date(r[0]).toISOString() : '' })); });
+      const ts = sh_(TIX, TIX_HEADERS), tn = ts.getLastRow();
+      const tickets = tn < 2 ? [] : ts.getRange(2, 1, tn - 1, TIX_HEADERS.length).getValues().map(r => ({
+        id: r[0], at: r[1] ? new Date(r[1]).toISOString() : '', name: r[2], email: r[3], ign: r[4], th: r[5], topic: r[6], message: r[7],
+        status: r[8], thread: thread_(r[9], r[10], r[11]), by: r[10], repliedAt: r[11] ? new Date(r[11]).toISOString() : '' })).reverse();
+      return (Object.assign(st, { name: who, chalAll: chalAll, clanAll: clanAll, announceAll: jget_(raw, 'announce', { on: false, text: '', style: 'info' }),
+        autoRemind: raw['auto_remind'] === 'on', players: players, tickets: tickets }));
+}
+
+// admin requests: after any change, send back fresh panel data in the same reply (no second request)
 function admin_(d) {
+  const out = adminCore_(d);
+  const READ = ['login', 'state', 'players', 'tickets', 'boot', 'quota'];
+  if (!d.boot || READ.includes(d.action)) return out;
+  try {
+    const o = typeof out.getContent === 'function' ? JSON.parse(out.getContent()) : out;
+    const who = ADMINS[String(d.pin || '')];
+    if (who) o.boot = boot_(who);
+    return json_(o);
+  } catch (e) { return out; }
+}
+function adminCore_(d) {
   // brute-force guard: 6 wrong PINs locks admin access for 10 minutes
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get('fails') || 0);
@@ -285,10 +319,15 @@ function admin_(d) {
   const who = ADMINS[String(d.pin || '')];
   if (!who) { cache.put('fails', String(fails + 1), 600); return json_({ ok: false, error: 'pin' }); }
 
-  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  // read-only actions skip the lock, so several admin requests run at the same time (fast tab switching)
+  const READ = ['login', 'state', 'players', 'tickets', 'boot', 'quota'];
+  const lock = READ.includes(d.action) ? null : LockService.getScriptLock();
+  if (lock) lock.waitLock(25000);
   try {
     const th = String(d.th || '');
     if (d.action === 'login') return json_({ ok: true, name: who });
+
+    if (d.action === 'boot') return json_(boot_(who));
 
     if (d.action === 'state') {
       THS.forEach(ensureBracket_);
@@ -616,7 +655,7 @@ function admin_(d) {
 
     return json_({ ok: false, error: 'action' });
   } catch (err) { return json_({ ok: false, error: 'server', detail: String(err) }); }
-  finally { if (!['login', 'state', 'players', 'tickets', 'quota', 'resend', 'remind', 'checkinMail', 'preInvite'].includes(d.action)) bust_(); lock.releaseLock(); }
+  finally { if (!['login', 'state', 'players', 'tickets', 'boot', 'quota', 'resend', 'remind', 'checkinMail', 'preInvite'].includes(d.action)) bust_(); if (lock) lock.releaseLock(); }
 }
 
 // ---------- support tickets (public) ----------
