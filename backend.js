@@ -32,7 +32,7 @@ const SET = 'Settings';
 const TIX = 'Tickets';
 const TIX_HEADERS = ['Ticket', 'Created', 'Name', 'Email', 'In-game name', 'Town Hall', 'Topic', 'Message', 'Status', 'Replies', 'Last replied by', 'Last replied at'];
 const REG_HEADERS = ['Timestamp', 'Name', 'In-game name', 'Player tag', 'Town Hall', 'WhatsApp', 'Email',
-                     'YouTube', 'Instagram/Discord', 'Subscribed', 'Agreed', 'Qualified', 'Welcome mail', 'Clan mail', 'Check-in', 'Pre-knockout invite'];
+                     'YouTube', 'Instagram/Discord', 'Subscribed', 'Agreed', 'Qualified', 'Welcome mail', 'Clan mail', 'Check-in', 'Pre-knockout invite', 'IP address', 'Device ID'];
 const MAT_HEADERS = ['Key', 'TH', 'Round', 'Match', 'P1 Tag', 'P1 Name', 'P2 Tag', 'P2 Name',
                      'P1 Stars', 'P1 %', 'P1 Time (s)', 'P2 Stars', 'P2 %', 'P2 Time (s)',
                      'Winner', 'Note', 'Updated by', 'Updated at', 'Status', 'Time', 'Reminded'];
@@ -45,6 +45,8 @@ function sh_(name, headers) {
     s = ss.insertSheet(name);
     s.appendRow(headers); s.setFrozenRows(1);
     s.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+  } else if (s.getLastColumn() < headers.length) {         // new columns added in an update: write their headers
+    s.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
   }
   return s;
 }
@@ -265,7 +267,8 @@ function register_(d) {
     rec = { name: clean_(d.name, 60), ign: clean_(d.ign, 30), tag: tag, th: th };
     sheet.appendRow([new Date(), rec.name, rec.ign, tag, 'TH' + th,
       "'+" + ph, clean_(email, 80), clean_(d.yt, 60), clean_(d.social, 60),
-      d.sub === 'Yes' ? 'Yes' : 'No', 'Yes', '', '', '', '', '']);
+      d.sub === 'Yes' ? 'Yes' : 'No', 'Yes', '', '', '', '', '',
+      clean_(String(d.ip || '').replace(/[^0-9a-fA-F:.]/g, ''), 45) || 'unknown', clean_(String(d.dev || '').replace(/[^a-z0-9]/gi, ''), 24)]);
     SpreadsheetApp.flush();
     row = sheet.getLastRow();
     c[th]++; bust_();
@@ -290,7 +293,7 @@ function boot_(who) {               // everything the admin panel needs, all Tow
         clanAll[t] = { main: clanOr_(jget_(raw, 'clan' + t, null), t, 'main'), pre: clanOr_(jget_(raw, 'pre' + t, null), t, 'pre') }; });
       const rows = regRows_();
       THS.forEach(t => { players[t] = rows.filter(r => String(r[4]) === 'TH' + t).map(r => ({
-        name: r[1], ign: r[2], tag: r[3], phone: r[5], email: r[6], yt: r[7], social: r[8], q: r[11] === 'Yes', mail: r[12], clan: r[13], ci: r[14] ? String(r[14]) : '', pre: r[15] ? String(r[15]) : '', at: r[0] ? new Date(r[0]).toISOString() : '' })); });
+        name: r[1], ign: r[2], tag: r[3], phone: r[5], email: r[6], yt: r[7], social: r[8], q: r[11] === 'Yes', mail: r[12], clan: r[13], ci: r[14] ? String(r[14]) : '', pre: r[15] ? String(r[15]) : '', ip: r[16] ? String(r[16]) : '', dev: r[17] ? String(r[17]) : '', at: r[0] ? new Date(r[0]).toISOString() : '' })); });
       const ts = sh_(TIX, TIX_HEADERS), tn = ts.getLastRow();
       const tickets = tn < 2 ? [] : ts.getRange(2, 1, tn - 1, TIX_HEADERS.length).getValues().map(r => ({
         id: r[0], at: r[1] ? new Date(r[1]).toISOString() : '', name: r[2], email: r[3], ign: r[4], th: r[5], topic: r[6], message: r[7],
@@ -341,7 +344,7 @@ function adminCore_(d) {
     if (d.action === 'players') {
       if (!THS.includes(th)) return json_({ ok: false, error: 'th' });
       const list = regRows_().filter(r => String(r[4]) === 'TH' + th).map(r => ({
-        name: r[1], ign: r[2], tag: r[3], phone: r[5], email: r[6], yt: r[7], social: r[8], q: r[11] === 'Yes', mail: r[12], clan: r[13], ci: r[14] ? String(r[14]) : '', pre: r[15] ? String(r[15]) : '', at: r[0] ? new Date(r[0]).toISOString() : '' }));
+        name: r[1], ign: r[2], tag: r[3], phone: r[5], email: r[6], yt: r[7], social: r[8], q: r[11] === 'Yes', mail: r[12], clan: r[13], ci: r[14] ? String(r[14]) : '', pre: r[15] ? String(r[15]) : '', ip: r[16] ? String(r[16]) : '', dev: r[17] ? String(r[17]) : '', at: r[0] ? new Date(r[0]).toISOString() : '' }));
       return json_({ ok: true, players: list });
     }
 

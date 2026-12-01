@@ -495,6 +495,7 @@ footer img{height:70px;margin:0 auto 10px}
       <label class="check"><input type="checkbox" name="agree" required> I'll be available on my Town Hall's match day and I agree to the <a href="#rules" style="color:var(--gold)">tournament rules</a> <span class="req" style="color:var(--th19)">*</span></label>
       <div class="err" id="agree-err">Please confirm to continue</div>
       <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+      <div class="hint" style="margin:-4px 0 12px"><i class="fa-solid fa-shield-halved"></i> To stop multiple entries, your IP address and a device ID are saved with your registration and seen only by the admins.</div>
       <button class="btn submit" type="submit" id="sbtn">Register ›</button>
       <div class="msg" id="msg"></div>
       <div class="demo" id="demo"></div>
@@ -764,11 +765,14 @@ function validate(){
   $('#agree-err').style.display=f.elements.agree.checked?'none':'block';ok&=f.elements.agree.checked;
   return !!ok;
 }
+// network IP (from a public IP service) + a random ID kept on this device: stored with the registration to spot multiple entries
+let MY_IP='';(async()=>{try{const c=new AbortController();setTimeout(()=>c.abort(),4000);const r=await fetch('https://api.ipify.org?format=json',{signal:c.signal});MY_IP=(await r.json()).ip||''}catch(e){}})();
+function devId(){try{let d=localStorage.getItem('mjdev');if(!d){d=Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem('mjdev',d)}return d}catch(e){return ''}}
 f.addEventListener('submit',async e=>{
   e.preventDefault();const msg=$('#msg');msg.className='msg';
   if(f.elements.website.value)return;
   if(!validate()){const b=f.querySelector('.bad');b&&b.scrollIntoView({behavior:'smooth',block:'center'});return}
-  const data={action:'register',name:f.elements.name.value.trim(),ign:f.elements.ign.value.trim(),tag:f.elements.tag.value,th:f.querySelector('input[name=th]:checked').value,
+  const data={action:'register',ip:MY_IP,dev:devId(),name:f.elements.name.value.trim(),ign:f.elements.ign.value.trim(),tag:f.elements.tag.value,th:f.querySelector('input[name=th]:checked').value,
     phone:f.elements.phone.value.trim(),email:f.elements.email.value.trim(),yt:f.elements.yt.value.trim(),social:f.elements.social.value.trim(),sub:f.elements.sub.checked?'Yes':'No',agree:'Yes'};
   const btn=$('#sbtn');btn.disabled=true;btn.textContent='Registering…';
   try{
