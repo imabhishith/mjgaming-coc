@@ -160,6 +160,7 @@ input.s:focus{border-color:var(--gold)}
 .ca h4{font-family:'Teko';font-size:30px;line-height:1;color:var(--c);display:flex;justify-content:space-between;align-items:center}
 .ca input,.ca textarea{width:100%;background:#0e1017;border:1px solid var(--line);padding:8px 10px;color:var(--text);margin-top:8px;outline:none}
 .ca .row2{display:flex;gap:8px;margin-top:8px;align-items:center}
+.ca .cl{display:block;font-family:'Russo One';font-size:11px;letter-spacing:1px;color:var(--mute);margin-top:10px}.ca .cfin{margin-top:10px;font-weight:700;color:var(--gold);font-size:14px}
 .ov{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .ov input{flex:1}
 @media(max-width:860px){.mdc{grid-template-columns:1fr}}
@@ -222,7 +223,7 @@ input.s:focus{border-color:var(--gold)}
       <div id="ePre">
         <div class="ebox">
           <div class="erow"><label>PRE-KNOCKOUT CLAN</label></div>
-          <div class="erow2"><div class="erow"><label>CLAN NAME *</label><input class="s" id="pName" placeholder="MJ Qualifiers"></div><div class="erow"><label>CLAN TAG *</label><input class="s" id="pTag" placeholder="#2LQ9VPGY" style="text-transform:uppercase"></div></div>
+          <div class="erow2"><div class="erow"><label>CLAN NAME *</label><input class="s" id="pName" placeholder="Aniyathipravu 3"></div><div class="erow"><label>CLAN TAG *</label><input class="s" id="pTag" placeholder="#2CG2CRC82" style="text-transform:uppercase"></div></div>
           <div class="erow"><label>DATE &amp; TIME</label><input class="s" id="pWhen" placeholder="6 Dec · 8:00 PM IST"></div>
           <div class="erow"><label>NOTE (OPTIONAL)</label><textarea class="s" id="pNote" rows="2" placeholder="Bring your best war base."></textarea></div>
           <button class="btn ghost" id="pSave">Save pre-knockout clan</button> <span class="muted" id="pSaved"></span>
@@ -240,8 +241,8 @@ input.s:focus{border-color:var(--gold)}
       <div id="eMain" class="hide">
         <div class="ebox">
           <div class="erow"><label>MAIN TOURNAMENT CLAN</label></div>
-          <div class="erow2"><div class="erow"><label>CLAN NAME *</label><input class="s" id="eName" placeholder="MJ Arena"></div><div class="erow"><label>CLAN TAG *</label><input class="s" id="eTag" placeholder="#2QV8LGP0" style="text-transform:uppercase"></div></div>
-          <div class="erow"><label>MATCH TIME</label><input class="s" id="eWhen" placeholder="8 Dec · 7:00 PM IST · join by 6:45 PM"></div>
+          <div class="erow2"><div class="erow"><label>CLAN NAME *</label><input class="s" id="eName" placeholder="Aniyathipravu 3"></div><div class="erow"><label>CLAN TAG *</label><input class="s" id="eTag" placeholder="#2CG2CRC82" style="text-transform:uppercase"></div></div>
+          <div class="erow"><label>MATCH TIME</label><input class="s" id="eWhen" placeholder="8 Dec · 8:00 PM IST · join by 7:45 PM"></div>
           <div class="erow"><label>EXTRA MESSAGE (OPTIONAL)</label><textarea class="s" id="eNote" rows="2" placeholder="Join 15 minutes early. Keep your war base ready."></textarea></div>
           <button class="btn ghost" id="mSave">Save main clan</button> <span class="muted" id="mSaved"></span>
         </div>
@@ -261,12 +262,12 @@ input.s:focus{border-color:var(--gold)}
     </div>
     <div id="vSite" class="hide">
       <div class="ebox" style="margin-bottom:12px">
-        <div class="erow"><label>ANNOUNCEMENT BANNER (TOP OF THE WEBSITE)</label><input class="s" id="anText" maxlength="200" placeholder="TH19 starts at 7 PM. Finalists, check in now!"></div>
+        <div class="erow"><label>ANNOUNCEMENT BANNER (TOP OF THE WEBSITE)</label><input class="s" id="anText" maxlength="200" placeholder="TH19 starts at 8 PM. Finalists, check in now!"></div>
         <div class="erow2"><div class="erow"><label>STYLE</label><select id="anStyle"><option value="alert">Yellow (important)</option><option value="info">Blue (info)</option><option value="success">Green (good news)</option></select></div>
         <div class="erow"><label>SHOW ON WEBSITE</label><select id="anOn"><option value="1">Show</option><option value="0">Hide</option></select></div></div>
         <button class="btn" id="anSave">Save banner</button>
       </div>
-      <div class="bar"><div><b>Challenges</b><div class="muted">Write each Town Hall's challenges (one per line). They stay locked on the website until you switch them to Revealed.</div></div></div>
+      <div class="bar"><div><b>Challenges</b><div class="muted">Challenges stack up: Round of 16 uses Challenge 1, quarter-finals add Challenge 2, semi-finals add Challenge 3. Locked challenges unlock on the website and stream overlay automatically when their round starts, or reveal them all early.</div></div></div>
       <div class="grid" id="chalAdmin"></div>
       <div class="ebox" style="margin-top:12px">
         <div class="erow"><label>AUTOMATIC MATCH REMINDERS</label><div class="muted" style="margin-bottom:8px">When on, players get an email about 30 minutes before their match (checked every 10 minutes). Needs match times set.</div>
@@ -289,7 +290,7 @@ input.s:focus{border-color:var(--gold)}
 <script>
 // ---------- email templates (shared by backend and admin preview) ----------
 function esc_(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-var TH_DAY_ = { '19': 'Sunday, 7 December', '18': 'Monday, 8 December', '17': 'Wednesday, 10 December', '16': 'Thursday, 11 December' };
+var TH_DAY_ = { '19': 'Monday, 7 December', '18': 'Tuesday, 8 December', '17': 'Thursday, 10 December', '16': 'Friday, 11 December' };
 var TH_COLOR_ = { '19': '#e83e34', '18': '#9654e6', '17': '#1ea5e6', '16': '#34be60' };
 
 function mailShell_(o, site) {
@@ -335,27 +336,28 @@ function steps_html_(steps) {
 function emailWelcome_(d, site) {
   var th = String(d.th), acc = TH_COLOR_[th] || '#ffc428';
   var html = mailShell_({
-    preheader: 'You are registered for the TH' + th + ' tournament. Clan details will follow by email.',
-    accent: acc, kicker: 'REGISTRATION CONFIRMED',
+    preheader: 'Registration successful: TH' + th + ' tournament. The admins will email you the clan details separately.',
+    accent: acc, kicker: 'REGISTRATION SUCCESSFUL',
     title: 'Thanks for joining,<br><span style="color:#ffc428">' + esc_(d.ign) + '</span>!',
     intro: 'Hi ' + esc_(d.name) + ',<br>Thank you for registering for the <b style="color:#fff">MJ GAMING Anniversary Clash of Clans Tournament</b>. Your spot in the <b style="color:' + acc + '">TH' + th + '</b> tournament is registered. Here are your details:',
     body: rows_html_([
       ['In-game name', esc_(d.ign)], ['Player tag', esc_(d.tag)],
       ['Town Hall', '<span style="color:' + acc + '">TH' + th + '</span>'], ['Match day', esc_(TH_DAY_[th] || 'TBA')],
-      ['Format', 'Same Town Hall 1v1 knockout']
+      ['Match time', '8 PM - 11 PM IST'], ['Format', 'Same Town Hall 1v1 knockout'],
+      ['Prize', '<span style="color:#ffc428">Gold Pass for every champion</span>']
     ], acc)
       + steps_html_([
         ['Pre-knockout', 'If more than 16 players register for TH' + th + ', a pre-knockout stage decides the final 16.'],
-        ['Clan details by email', 'The clan name, clan tag and match time will be shared with you by email soon. Keep an eye on your inbox (and spam folder).'],
-        ['Challenges', 'Every Town Hall has its own challenges. Your usual meta army will not work. They will be revealed by MJ GAMING.']
+        ['Clan details from the admins', 'The admins will email you the clan details and your match time separately. Keep an eye on your inbox (and spam folder).'],
+        ['Challenges', 'Every Town Hall has its own challenges, and a new one is added every round on top of the old ones. Your usual meta army will not work. The Final is played with your favourite army in esports mode.']
       ])
       + '<div style="margin-top:18px;padding:14px 16px;background:#1a1410;border-left:4px solid #ffc428;font:14px/1.5 Arial,sans-serif;color:#e8d9b5">One player, one account. Keep your match day free and make sure you are on TH' + th + ' when the tournament starts.</div>',
     cta: [{ label: 'View tournament', url: site.url, primary: true }, { label: 'Subscribe on YouTube', url: site.youtube }],
     footnote: 'Questions? Use the Support form on the tournament website.'
   }, site);
-  var text = 'Hi ' + d.name + ',\n\nThanks for registering for the MJ GAMING Anniversary Clash of Clans Tournament!\n\nIn-game name: ' + d.ign + '\nPlayer tag: ' + d.tag + '\nTown Hall: TH' + th + '\nMatch day: ' + (TH_DAY_[th] || 'TBA')
-    + '\n\nClan details (clan name, tag and match time) will be shared with you by email soon. Please keep an eye on your inbox and spam folder.\n\n' + (site.url ? 'Tournament: ' + site.url + '\n' : '') + (site.youtube ? 'YouTube: ' + site.youtube + '\n' : '') + '\nMJ GAMING';
-  return { subject: 'Registered: TH' + th + ' · MJ GAMING CoC Tournament', html: html, text: text };
+  var text = 'Hi ' + d.name + ',\n\nThanks for registering for the MJ GAMING Anniversary Clash of Clans Tournament!\n\nIn-game name: ' + d.ign + '\nPlayer tag: ' + d.tag + '\nTown Hall: TH' + th + '\nMatch day: ' + (TH_DAY_[th] || 'TBA') + '\nMatch time: 8 PM - 11 PM IST\nPrize: Gold Pass for every champion'
+    + '\n\nThe admins will email you the clan details and your match time separately. Please keep an eye on your inbox and spam folder.\n\n' + (site.url ? 'Tournament: ' + site.url + '\n' : '') + (site.youtube ? 'YouTube: ' + site.youtube + '\n' : '') + '\nMJ GAMING';
+  return { subject: 'Registration successful: TH' + th + ' · MJ GAMING CoC Tournament', html: html, text: text };
 }
 
 function clanLink_(tag) { var t = String(tag || '').replace(/[^0289PYLQGRJCUV]/gi, '').toUpperCase(); return t ? 'https://link.clashofclans.com/en?action=OpenClanProfile&tag=' + t : ''; }
@@ -515,7 +517,7 @@ const MOCK={
     const tagc='0289PYLQGRJCUV';
     for(const th in N){P[th]=N[th].map((n,i)=>({name:'Player '+(i+1),ign:n,email:n.toLowerCase()+'@gmail.com',mail:i===3&&th==='18'?'Failed: Invalid email':'Sent 01 Dec 11:'+String(10+i).padStart(2,'0'),tag:'#'+tagc[th%14]+tagc[Math.floor(i/14)]+tagc[i%14]+Array.from({length:5},(_,k)=>tagc[(i*5+k*3+ +th)%14]).join(''),phone:'+91 98'+String(10000000+i*7919).slice(0,8),q:th==='19'&&i<16}))}
     const ms=[];for(const th of ['19','18','17','16'])R.forEach((r,ri)=>{for(let i=1;i<=8>>ri;i++)ms.push({key:th+'-'+r+'-'+i,th,round:r,m:i,p1:{tag:'',name:'',s:'',p:'',t:''},p2:{tag:'',name:'',s:'',p:'',t:''},winner:0,note:'',by:'',at:'',status:''})});
-    this.d={P,ms,links:{19:'https://www.youtube.com/@Mariya-MALU/live'},quota:94,ann:{on:true,text:'TH19 starts at 7 PM. Finalists, check in now!',style:'alert'},chal:{19:{on:true,title:'Challenges',items:['No heroes allowed','Only one spell type','No Electro Titans']},18:{on:false,title:'Challenges',items:['No Root Riders','Max 2 siege machines']},17:{on:false,title:'',items:[]},16:{on:false,title:'',items:[]}},ci:{19:true},ar:false,clans:{19:{main:{clanName:'MJ Arena',clanTag:'#2QV8LGP0',when:'7 Dec · 7:00 PM IST',note:''},pre:{clanName:'MJ Qualifiers',clanTag:'#2LQ9VPGY',when:'6 Dec · 8:00 PM IST',note:'Bring your best war base.'}},18:{main:null,pre:null},17:{main:null,pre:null},16:{main:null,pre:null}},T:[
+    this.d={P,ms,links:{19:'https://www.youtube.com/@Mariya-MALU/live'},quota:94,ann:{on:true,text:'TH19 starts at 8 PM. Finalists, check in now!',style:'alert'},chal:{19:{on:true,title:'Challenges',items:['No heroes allowed','Only one spell type','No Electro Titans']},18:{on:false,title:'Challenges',items:['No Root Riders','Max 2 siege machines']},17:{on:false,title:'',items:[]},16:{on:false,title:'',items:[]}},ci:{19:true},ar:false,clans:{19:{main:{clanName:'Aniyathipravu 3',clanTag:'#2CG2CRC82',when:'7 Dec · 8:00 PM IST',note:''},pre:{clanName:'Aniyathipravu 3',clanTag:'#2CG2CRC82',when:'6 Dec · 8:00 PM IST',note:'Bring your best war base.'}},18:{main:{clanName:'Aniyathipravu 3',clanTag:'#2CG2CRC82',when:'8 Dec · 8:00 PM IST',note:''},pre:{clanName:'Aniyathipravu 3',clanTag:'#2CG2CRC82',when:'',note:''}},17:{main:{clanName:'Aniyathipravu 3',clanTag:'#2CG2CRC82',when:'10 Dec · 8:00 PM IST',note:''},pre:{clanName:'Aniyathipravu 3',clanTag:'#2CG2CRC82',when:'',note:''}},16:{main:{clanName:'Aniyathipravu 3',clanTag:'#2CG2CRC82',when:'11 Dec · 8:00 PM IST',note:''},pre:{clanName:'Aniyathipravu 3',clanTag:'#2CG2CRC82',when:'',note:''}}},T:[
       {id:'MJ-1003',at:'2026-12-01T06:40:00Z',name:'Arjun',email:'arjun@gmail.com',ign:'ArcherAce',th:'TH18',topic:'Wrong details / change request',message:'I typed my player tag wrong. Correct tag is #9QQ8GV2L. Please update it.',status:'Open',thread:[],by:'',repliedAt:''},
       {id:'MJ-1002',at:'2026-12-01T05:10:00Z',name:'Sneha',email:'sneha@gmail.com',ign:'IceQueen',th:'TH19',topic:'Clan details not received',message:'I registered yesterday but did not get any email. Please check.',status:'Replied',thread:[{by:'Admin 2',at:'2026-12-01T05:30:00Z',text:'Hi Sneha, your welcome email was sent again. Please check your spam folder too.'}],by:'Admin 2',repliedAt:'2026-12-01T05:30:00Z'},
       {id:'MJ-1001',at:'2026-11-30T15:00:00Z',name:'Kiran',email:'kiran@gmail.com',ign:'BoltBoy',th:'TH19',topic:'Registration',message:'Can I change my Town Hall after registering?',status:'Resolved',thread:[{by:'Admin 1',at:'2026-11-30T15:20:00Z',text:'Which Town Hall do you want to move to?'},{by:'Admin 1',at:'2026-11-30T16:00:00Z',text:'Done, you are now in the TH18 tournament.'}],by:'Admin 1',repliedAt:'2026-11-30T16:00:00Z'}]};
@@ -805,10 +807,12 @@ function renderSite(){
   const an=STATE.announceAll||{}; $('#anText').value=an.text||''; $('#anStyle').value=an.style||'alert'; $('#anOn').value=an.on?'1':'0';
   const ca=STATE.chalAll||{};
   $('#chalAdmin').innerHTML=['19','18','17','16'].map(th=>{const c=ca[th]||{};return `<div class="ca" data-th="${th}" style="--c:var(--th${th})"><h4>TH${th} <span class="chip ${c.on?'done':'up'}">${c.on?'REVEALED':'LOCKED'}</span></h4>
-    <input class="cT" placeholder="Title (e.g. Challenges)" value="${esc(c.title||'')}"><textarea class="cI" rows="4" placeholder="One challenge per line">${esc((c.items||[]).join('\n'))}</textarea>
+    <input class="cT" placeholder="Title (e.g. Challenges)" value="${esc(c.title||'')}">
+    ${['Round of 16 · Challenge 1','Quarter-finals · adds Challenge 2','Semi-finals · adds Challenge 3'].map((l,k)=>`<label class="cl">${l}</label><input class="cI" placeholder="Challenge ${k+1}" value="${esc((c.items||[])[k]||'')}">`).join('')}
+    <div class="cfin"><i class="fa-solid fa-crown"></i> Final: favourite army + esports mode</div>
     <div class="row2"><button class="btn ghost cS">Save</button><button class="btn ${c.on?'red':''} cR">${c.on?'Lock again':'Reveal on website'}</button></div></div>`}).join('');
   $$('.ca').forEach(c=>{const th=c.dataset.th, cur=(ca[th]||{}).on;
-    const save=async on=>{const j=await api('chal',{th,on,title:c.querySelector('.cT').value,items:c.querySelector('.cI').value});toast(j.ok?(on?'TH'+th+' challenges revealed on the website':'Saved (locked)'):ERR[j.error]||'Failed',!j.ok);await loadAll()};
+    const save=async on=>{const j=await api('chal',{th,on,title:c.querySelector('.cT').value,items:[...c.querySelectorAll('.cI')].map(i=>i.value.trim()).join('\n')});toast(j.ok?(on?'TH'+th+' challenges revealed on the website':'Saved (locked)'):ERR[j.error]||'Failed',!j.ok);await loadAll()};
     c.querySelector('.cS').onclick=()=>save(!!cur);
     c.querySelector('.cR').onclick=async()=>{if(!cur&&!await ask('Reveal TH'+th+' challenges?','Everyone on the website will see them right away.'))return;save(!cur)}});
   $('#arToggle').textContent=STATE.autoRemind?'Turn off':'Turn on'; $('#arState').innerHTML=STATE.autoRemind?'<i class="fa-solid fa-circle-check" style="color:#5fd88a"></i> Automatic reminders are ON':'Automatic reminders are off';

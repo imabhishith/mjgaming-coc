@@ -21,7 +21,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:transparent;font
 @keyframes slideDown{from{transform:translateY(-100%);opacity:0}}
 @keyframes slideUp{from{transform:translateY(120%);opacity:0}}
 @keyframes slideLeft{from{transform:translateX(120%);opacity:0}}
-@keyframes drift{to{background-position:300px 0,0 0,0 0,0 0}}
+@keyframes drift{to{background-position:300px 0,0 0}}
 @keyframes glow{0%,100%{box-shadow:0 0 0 2px var(--gold),0 0 16px 0 rgba(255,196,40,.35)}50%{box-shadow:0 0 0 2px var(--gold),0 0 44px 8px rgba(255,196,40,.55)}}
 @keyframes pop{0%{transform:scale(.3) rotate(-30deg);opacity:0}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
 @keyframes flash{0%{background:rgba(255,196,40,.30)}100%{background:transparent}}
@@ -39,8 +39,6 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:transparent;font
 .bg{position:absolute;inset:0;
   background:
    repeating-linear-gradient(-30deg,transparent 0 120px,rgba(255,196,40,.05) 120px 150px),
-   linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px) 0 0/48px 48px,
-   linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px) 0 0/48px 48px,
    radial-gradient(ellipse at 30% 0%,#1a1c26 0%,#07080b 65%);
   animation:drift 30s linear infinite;
   -webkit-mask:linear-gradient(#000 0 0),linear-gradient(#000 0 0),linear-gradient(#000 0 0);
@@ -156,6 +154,17 @@ body.guides .hole .lbl{display:block}
 .nx span{font-family:'Teko';font-size:32px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nx span:last-child{text-align:right}
 .nx em{font-style:normal;font-family:'Teko';font-size:22px;color:#111;background:var(--gold);padding:3px 10px 0;transform:skewX(-12deg)}
+/* challenges */
+.chl{position:relative;padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px}
+.cr{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:6px 10px;background:#12141a;font-weight:700;font-size:16px;line-height:1.15;color:#eef0f6;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);animation:crIn .5s cubic-bezier(.2,.8,.2,1) both}
+.cr .n{font-family:'Teko';font-size:26px;line-height:28px;text-align:center;color:#111;background:var(--gold);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.cr.c2 .n{background:#ff7a1e}.cr.c3 .n{background:#e8202a;color:#fff}
+.cr .nw{font-family:'Russo One';font-size:10px;letter-spacing:1px;color:#fff;background:#e8202a;padding:3px 6px 2px;animation:blink 1.2s infinite}
+.cr.new{box-shadow:inset 3px 0 0 #e8202a;background:linear-gradient(90deg,rgba(232,32,42,.22),#12141a)}
+.cr.lk{color:#626880}.cr.lk .n{background:#262a36;color:#626880}
+.cr.fin{grid-template-columns:30px 1fr;font-family:'Teko';font-size:28px;color:var(--gold);padding:8px 10px 4px;background:linear-gradient(90deg,rgba(255,196,40,.2),#12141a)}
+.cr.fin .n{font-family:'Font Awesome 6 Free';font-weight:900;font-size:13px}
+@keyframes crIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
 /* progress */
 .prog{flex:1;display:flex;flex-direction:column}
 .rows{position:relative;padding:8px 14px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
@@ -198,7 +207,7 @@ body.guides .hole .lbl{display:block}
 
 <div class="col">
   <div class="card"><h5><span>MATCH STATUS</span><b id="stB">LIVE</b></h5><div class="steps" id="steps"></div></div>
-  <div class="card"><h5><span>UP NEXT</span><b id="nxB">QF · M3</b></h5><div class="nx"><span id="nx1">–</span><em>VS</em><span id="nx2">–</span></div></div>
+  <div class="card chal"><h5><span id="chH">CHALLENGES</span><b id="chB">R16</b></h5><div class="chl" id="chl"></div></div>
   <div class="card prog"><h5 id="pgH"><span>ROUND PROGRESS</span><b>0/4</b></h5><div class="rows" id="rows"></div></div>
 </div>
 
@@ -229,10 +238,27 @@ function renderTicker(S,m){
   const done=(S.matches||[]).filter(x=>x.winner&&x.note!=='Bye'&&has(x.p1)&&has(x.p2)).slice(-6).reverse();
   done.forEach(x=>{const W=x.winner==1?x.p1:x.p2,L=x.winner==1?x.p2:x.p1;
     it.push(`<i class="fa-solid fa-trophy"></i>TH${x.th} ${RS[x.round]} · <b>${esc(W.name)}</b> beat ${esc(L.name)} · ${W.s}${SI} ${W.p}%`)});
+  if(m){const {r,items}=chalFor(S,m);
+    if(r===3)it.push(`<i class="fa-solid fa-crown"></i>TH${m.th} FINAL: <b>favourite army</b> + <b>esports mode</b>`);
+    else if(items.length)it.push(`<i class="fa-solid fa-layer-group"></i>TH${m.th} ${RS[m.round]} challenges: `+items.slice(0,r+1).map((x,k)=>`<b>${k+1}. ${esc(x)}</b>`).join(' + '));
+    const order={R16:0,QF:1,SF:2,F:3};const ms2=(S.matches||[]).filter(x=>String(x.th)===String(m.th));
+    const n=ms2.filter(x=>!(x.th===m.th&&x.round===m.round&&x.m===m.m)&&!x.winner&&x.p1.name&&x.p2.name).sort((a,b)=>order[a.round]-order[b.round]||a.m-b.m)[0];
+    if(n)it.push(`<i class="fa-solid fa-forward"></i>UP NEXT: <b>${esc(n.p1.name)}</b> vs <b>${esc(n.p2.name)}</b> · ${RS[n.round]} M${n.m}`)}
+  it.push(`<i class="fa-solid fa-layer-group"></i>Challenges <b>stack up every round</b> · Final: <b>favourite army + esports mode</b>`);
   it.push(`<i class="fa-solid fa-scale-balanced"></i>Winner rule: <b>more stars</b> · 3 stars each: <b>faster time</b> · same stars: <b>higher %</b>`);
   it.push(`<i class="fa-solid fa-globe"></i>Live bracket &amp; results on the <b>tournament website</b>`);
   const one=it.map(x=>`<span class="it">${x}<span class="sep"></span></span>`).join('');
   if(one!==lastTick){lastTick=one;$('#track').innerHTML=one+one;$('#track').style.animationDuration=Math.max(25,it.length*9)+'s'}
+}
+// ---------- challenges ----------
+let lastChal='';
+function chalFor(S,m){const c=(S.chal||{})[m.th]||{};const r=['R16','QF','SF','F'].indexOf(m.round);return{c,r,items:c.items||[]}}
+function renderChal(S,m){
+  const {r,items}=chalFor(S,m);let h='';
+  if(r===3){h=`<div class="cr fin"><span class="n"><i class="fa-solid fa-crown"></i></span><span>FAVOURITE ARMY + ESPORTS MODE</span></div>`;$('#chH').textContent='THE FINAL';$('#chB').textContent='NO LIMITS'}
+  else{for(let k=0;k<=r;k++){h+=k<items.length?`<div class="cr c${k+1} ${k===r?'new':''}"><span class="n">${k+1}</span><span>${esc(items[k])}</span>${k===r&&r>0?'<span class="nw">NEW</span>':''}</div>`:`<div class="cr lk"><span class="n">${k+1}</span><span><i class="fa-solid fa-lock"></i> Revealed soon</span></div>`}
+    $('#chH').textContent=(RS[m.round]||'')+' CHALLENGES';$('#chB').textContent=(r+1)+' ACTIVE'}
+  if(h!==lastChal){lastChal=h;$('#chl').innerHTML=h}
 }
 // ---------- confetti ----------
 function confetti(){const box=$('#mid');const cols=['#ffc428','#ffffff','#ffb300','#fff3c4','#d4a017','#ffe28a'];
@@ -277,10 +303,8 @@ function render(S){
   const cur=steps.findIndex(s=>!s.d);
   $('#steps').innerHTML=steps.map((s,i)=>`<div class="step ${s.d?'done':''} ${i===cur&&started?'cur':''}"><div class="ic"><i class="fa-solid ${s.d?(i===3?'fa-trophy':'fa-check'):s.ic}"></i></div><div class="tx">${s.t}<small>${s.sub}</small></div></div>`).join('');
   $('#stB').textContent=live?'LIVE':st==='ended'?'CHECKING':w?'FINISHED':'UPCOMING';
-  // up next
-  const order={R16:0,QF:1,SF:2,F:3};
-  const n=ms.filter(x=>x!==m&&!x.winner&&x.p1.name&&x.p2.name&&String(x.th)===String(m.th)).sort((a,b)=>order[a.round]-order[b.round]||a.m-b.m)[0];
-  $('#nx1').textContent=n?n.p1.name:'–'; $('#nx2').textContent=n?n.p2.name:'–'; $('#nxB').textContent=n?RS[n.round]+' · M'+n.m:'TBD';
+  // challenges (stack up every round; final = favourite army + esports mode)
+  renderChal(S,m);
   // round progress
   const rm=ms.filter(x=>String(x.th)===String(m.th)&&x.round===m.round).sort((a,b)=>a.m-b.m);
   $('#pgH').innerHTML=`<span>${RC[m.round]}</span><b>${rm.filter(x=>x.winner).length}/${rm.length} DONE</b>`;
@@ -296,7 +320,7 @@ function demoState(){
   const s=DEMO_STEP%7;
   if(s>=1)b.status='live'; if(s>=2)Object.assign(b.p1,{s:2,p:91,t:180}); if(s>=3)Object.assign(b.p2,{s:2,p:94,t:171}); if(s>=4)b.status='ended';
   if(s>=5)Object.assign(b,{winner:2,note:'Higher destruction %',status:'done',at:new Date().toISOString()});
-  return{matches:ms,announce:{on:true,text:'Quarter-finals are live now!'}};
+  return{matches:ms,announce:{on:true,text:'Quarter-finals are live now!'},chal:{19:{items:['No heroes allowed','Only one spell type'],total:3}}};
 }
 async function tick(){let S;try{S=URLX&&!P.get('demo')?await (await fetch(URLX)).json():demoState()}catch(e){return}render(S)}
 tick();
