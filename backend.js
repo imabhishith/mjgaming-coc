@@ -32,7 +32,7 @@ const SET = 'Settings';
 const TIX = 'Tickets';
 const TIX_HEADERS = ['Ticket', 'Created', 'Name', 'Email', 'In-game name', 'Town Hall', 'Topic', 'Message', 'Status', 'Replies', 'Last replied by', 'Last replied at'];
 const REG_HEADERS = ['Timestamp', 'Name', 'In-game name', 'Player tag', 'Town Hall', 'WhatsApp', 'Email',
-                     'YouTube', 'Instagram/Discord', 'Subscribed', 'Agreed', 'Qualified', 'Welcome mail', 'Clan mail', 'Check-in', 'Pre-knockout invite', 'IP address', 'Device ID'];
+                     'YouTube', 'Instagram/Discord', 'Subscribed', 'Agreed', 'Qualified', 'Welcome mail', 'Clan mail', 'Check-in', 'Pre-knockout invite', 'IP address', 'Device ID', 'Base check'];
 const MAT_HEADERS = ['Key', 'TH', 'Round', 'Match', 'P1 Tag', 'P1 Name', 'P2 Tag', 'P2 Name',
                      'P1 Stars', 'P1 %', 'P1 Time (s)', 'P2 Stars', 'P2 %', 'P2 Time (s)',
                      'Winner', 'Note', 'Updated by', 'Updated at', 'Status', 'Time', 'Reminded'];
@@ -293,7 +293,7 @@ function boot_(who) {               // everything the admin panel needs, all Tow
         clanAll[t] = { main: clanOr_(jget_(raw, 'clan' + t, null), t, 'main'), pre: clanOr_(jget_(raw, 'pre' + t, null), t, 'pre') }; });
       const rows = regRows_();
       THS.forEach(t => { players[t] = rows.filter(r => String(r[4]) === 'TH' + t).map(r => ({
-        name: r[1], ign: r[2], tag: r[3], phone: r[5], email: r[6], yt: r[7], social: r[8], q: r[11] === 'Yes', mail: r[12], clan: r[13], ci: r[14] ? String(r[14]) : '', pre: r[15] ? String(r[15]) : '', ip: r[16] ? String(r[16]) : '', dev: r[17] ? String(r[17]) : '', at: r[0] ? new Date(r[0]).toISOString() : '' })); });
+        name: r[1], ign: r[2], tag: r[3], phone: r[5], email: r[6], yt: r[7], social: r[8], q: r[11] === 'Yes', mail: r[12], clan: r[13], ci: r[14] ? String(r[14]) : '', pre: r[15] ? String(r[15]) : '', ip: r[16] ? String(r[16]) : '', dev: r[17] ? String(r[17]) : '', base: r[18] ? String(r[18]) : '', at: r[0] ? new Date(r[0]).toISOString() : '' })); });
       const ts = sh_(TIX, TIX_HEADERS), tn = ts.getLastRow();
       const tickets = tn < 2 ? [] : ts.getRange(2, 1, tn - 1, TIX_HEADERS.length).getValues().map(r => ({
         id: r[0], at: r[1] ? new Date(r[1]).toISOString() : '', name: r[2], email: r[3], ign: r[4], th: r[5], topic: r[6], message: r[7],
@@ -344,7 +344,7 @@ function adminCore_(d) {
     if (d.action === 'players') {
       if (!THS.includes(th)) return json_({ ok: false, error: 'th' });
       const list = regRows_().filter(r => String(r[4]) === 'TH' + th).map(r => ({
-        name: r[1], ign: r[2], tag: r[3], phone: r[5], email: r[6], yt: r[7], social: r[8], q: r[11] === 'Yes', mail: r[12], clan: r[13], ci: r[14] ? String(r[14]) : '', pre: r[15] ? String(r[15]) : '', ip: r[16] ? String(r[16]) : '', dev: r[17] ? String(r[17]) : '', at: r[0] ? new Date(r[0]).toISOString() : '' }));
+        name: r[1], ign: r[2], tag: r[3], phone: r[5], email: r[6], yt: r[7], social: r[8], q: r[11] === 'Yes', mail: r[12], clan: r[13], ci: r[14] ? String(r[14]) : '', pre: r[15] ? String(r[15]) : '', ip: r[16] ? String(r[16]) : '', dev: r[17] ? String(r[17]) : '', base: r[18] ? String(r[18]) : '', at: r[0] ? new Date(r[0]).toISOString() : '' }));
       return json_({ ok: true, players: list });
     }
 
@@ -560,6 +560,14 @@ function adminCore_(d) {
       const t = String(rows[i][4]).replace(/\D/g, '');
       if (d.on && rows[i][11] !== 'Yes' && qualified_(rows)[t].length >= FINAL_SIZE) return json_({ ok: false, error: 'final_full' });
       s.getRange(i + 2, 12).setValue(d.on ? 'Yes' : '');
+      return json_({ ok: true });
+    }
+
+    if (d.action === 'basecheck') {          // admins only: base looks genuine for the TH (not rushed)
+      const s = sh_(REG, REG_HEADERS), rows = regRows_();
+      const i = rows.findIndex(r => String(r[3]).toUpperCase() === String(d.tag || '').toUpperCase());
+      if (i < 0) return json_({ ok: false, error: 'player' });
+      s.getRange(i + 2, 19).setValue(d.on ? 'Yes · ' + who : '');
       return json_({ ok: true });
     }
 
