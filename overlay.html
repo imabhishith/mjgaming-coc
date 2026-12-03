@@ -327,6 +327,12 @@ function demoState(){
 async function tick(){let S;try{S=URLX&&!P.get('demo')?await (await fetch(URLX)).json():demoState()}catch(e){return}render(S)}
 tick();
 if(P.get('demo'))setInterval(()=>{DEMO_STEP++;tick()},+(P.get('step')||3000)); else setInterval(tick,(CFG.OVERLAY_SECONDS||5)*1000);
+
+// fit the 1920x1080 overlay into smaller windows (phone/laptop preview). In OBS at 1920x1080 the scale stays 1.
+function fitStage(){const s=Math.min(innerWidth/1920,innerHeight/1080);const b=document.body,h=document.documentElement;
+  if(Math.abs(s-1)<.01){b.style.transform='';h.style.cssText='';return}
+  b.style.transformOrigin='0 0';b.style.transform='scale('+s+')';h.style.cssText='width:100vw;height:100vh;overflow:hidden';}
+addEventListener('resize',fitStage);fitStage();
 </script>
 </body>
 </html>

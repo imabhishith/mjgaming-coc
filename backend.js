@@ -27,7 +27,7 @@ const DEFAULT_CHAL = MJ_R_.c;
 function chalOf_(raw, t) {            // saved challenge settings, or the defaults
   const c = jget_(raw, 'chal_' + t, null) || {}, def = DEFAULT_CHAL[t] || { ban: '', items: [] };
   const items = (c.items || []).filter(String).length ? c.items : def.items;
-  return { on: !!c.on, title: c.title || '', items: items, ban: c.ban != null && c.ban !== '' ? c.ban : def.ban };
+  return { lvl: Math.max(0, Math.min(3, Number(c.lvl) || 0)), title: c.title || '', items: items, ban: c.ban != null && c.ban !== '' ? c.ban : def.ban };
 }
 // ==========================
 
@@ -228,8 +228,8 @@ function publicState_() {
     const items = c2.items || [];
     let reached = -1;
     matches.forEach(m => { if (m.th === t && (m.status === 'live' || m.status === 'ended' || (m.winner && m.note !== 'Bye'))) reached = Math.max(reached, ROUNDS.indexOf(m.round)); });
-    const shown = c2.on ? items.length : Math.min(items.length, reached + 1);
-    chal[t] = { on: !!c2.on, title: c2.title || '', items: items.slice(0, shown), total: items.length, reached: reached };
+    const shown = Math.min(items.length, Math.max(reached + 1, c2.lvl));   // admins can also reveal the next round early, one at a time
+    chal[t] = { on: shown >= items.length && items.length > 0, title: c2.title || '', items: items.slice(0, shown), total: items.length, reached: reached };
     if (shown > 0) { chal[t].ban = c2.ban; chal[t].rules = GENERAL_RULES; }   // general rules + banned troop go public with the challenges
     checkin[t] = st['checkin_' + t] === 'open';
   });
@@ -495,10 +495,10 @@ function adminCore_(d) {
       return json_({ ok: true });
     }
 
-    if (d.action === 'chal') {               // challenge text + reveal switch per Town Hall
+    if (d.action === 'chal') {               // challenge text + manual reveal level (0 = automatic by round) per Town Hall
       if (!THS.includes(th)) return json_({ ok: false, error: 'th' });
       const items = (Array.isArray(d.items) ? d.items : String(d.items || '').split('\n')).map(x => clean_(x, 160)).filter(Boolean).slice(0, 12);
-      setSet_('chal_' + th, JSON.stringify({ on: !!d.on, title: clean_(d.title, 60), items: items, ban: clean_(d.ban, 60) }));
+      setSet_('chal_' + th, JSON.stringify({ lvl: Math.max(0, Math.min(3, Number(d.lvl) || 0)), title: clean_(d.title, 60), items: items, ban: clean_(d.ban, 60) }));
       return json_({ ok: true });
     }
 
