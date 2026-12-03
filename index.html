@@ -225,6 +225,12 @@ textarea.bad{border-color:var(--th19)}
 .stat .v i{font-size:.55em;vertical-align:.25em;margin:0 1px}
 .rule span i,.flow i.fa-solid{font-size:.9em}
 .stat .s small{display:block;color:var(--mute);font-weight:600}
+.posters{display:none;margin-top:26px}.posters.on{display:block}
+.posters h3{font-family:'Teko';font-size:30px;text-transform:uppercase;margin-bottom:10px}.posters h3 span{color:var(--gold)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.pgrid a{display:block;border:1px solid var(--line);background:var(--panel);transition:transform .2s}.pgrid a:hover{transform:translateY(-3px);border-color:var(--gold)}
+.pgrid img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
+.pgrid small{display:block;padding:7px 10px;font-family:'Russo One';font-size:11px;letter-spacing:1px;color:var(--mute)}
 /* challenges revealed */
 .lock.open{border:1px solid var(--c,var(--gold));border-top:4px solid var(--c,var(--gold));text-align:left}
 .lock.open h3{color:var(--c,var(--gold))}
@@ -235,6 +241,7 @@ textarea.bad{border-color:var(--th19)}
 .lock.open li .rt{flex:none;font-family:'Russo One';font-size:10px;letter-spacing:1px;padding:4px 7px 3px;background:var(--c,var(--gold));color:#fff;margin-top:2px}
 .lock.open li.lk{color:var(--mute)}.lock.open li.lk .rt{background:#2a2e3c;color:var(--mute)}
 .lock.open li.fin{color:var(--gold)}.lock.open li.fin .rt{background:var(--gold);color:#111}
+.lock .cgen{margin:4px 0 12px;padding:10px 12px;background:rgba(0,0,0,.25);border-left:3px solid var(--c,var(--gold));font-size:13px;line-height:1.5;color:var(--mute)}.lock .cgen b{display:block;color:#ff6b62;font-family:'Russo One';font-size:12px;letter-spacing:.5px;margin-bottom:4px}.lock .cgen span{display:block}.lock .cgen span::before{content:'• '}.lock .cgen em{display:block;margin-top:4px;font-size:11px;color:var(--gold);font-style:normal;font-weight:700}
 .stackflow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
 .stackflow div{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--sc);padding:14px 16px}
 .stackflow small{display:block;font-family:'Russo One';font-size:11px;letter-spacing:1.5px;color:var(--sc)}
@@ -439,6 +446,7 @@ footer img{height:70px;margin:0 auto 10px}
     <div style="--sc:#5fd88a"><small>THE FINAL</small><b>Favourite army</b>+ esports mode</div>
   </div>
   <div class="secret" id="chalbox"></div>
+  <div class="posters" id="posters"><h3>Rules <span>posters</span></h3><div class="pgrid" id="pgrid"></div></div>
   <div class="banner reveal">Challenges will be revealed by MJ GAMING. Stay tuned on the channel.</div>
 </div></section>
 
@@ -450,7 +458,7 @@ footer img{height:70px;margin:0 auto 10px}
   <details class="rule-g reveal" open><summary><b>01</b>Eligibility</summary><ol><li><span class="rn">1.1</span><span>Open to all Clash of Clans players on <b>Town Hall 16, 17, 18 or 19</b>.</span></li><li><span class="rn">1.2</span><span><b>One player, one account.</b> Each player may register only one account, for one Town Hall. Each WhatsApp number, email and player tag can be used only once.</span></li><li><span class="rn">1.3</span><span>You must play in the Town Hall you registered for. If you upgrade your Town Hall after registering, tell the admins through Support before your match day.</span></li><li><span class="rn">1.4</span><span>Players caught using multiple accounts, or playing on someone else's account, will be disqualified.</span></li><li><span class="rn">1.5</span><span>Registration closes on <b>Dec 6 at 8 PM IST</b> for all Town Halls. Late registrations are not accepted.</span></li></ol></details>
   <details class="rule-g reveal"><summary><b>02</b>Format</summary><ol><li><span class="rn">2.1</span><span>Four separate tournaments, one for each Town Hall. You only play against players on the same Town Hall.</span></li><li><span class="rn">2.2</span><span>Every match is <b>1v1 knockout</b>: the winner advances and the loser is out.</span></li><li><span class="rn">2.3</span><span><b>Schedule:</b> Dec 7: TH19 · Dec 8: TH18 · Dec 9: Rest day · Dec 10: TH17 · Dec 11: TH16. Matches are played from <b>8 PM to 11 PM IST</b> on each match day.</span></li><li><span class="rn">2.4</span><span><b>Final 16:</b> if more than 16 players register for a Town Hall, a pre-knockout stage decides the final 16. The admins announce the pre-knockout format and the qualified players.</span></li><li><span class="rn">2.5</span><span><b>Bracket:</b> the final 16 are drawn randomly into Round of 16 → Quarter-finals → Semi-finals → Final. One champion per Town Hall: 4 days, 4 champions.</span></li></ol></details>
   <details class="rule-g reveal"><summary><b>03</b>Clan &amp; match setup</summary><ol><li><span class="rn">3.1</span><span>Clan details (clan name, tag and match time) are sent <b>by email</b> to qualified players. Check your inbox and spam folder.</span></li><li><span class="rn">3.2</span><span>Join the tournament clan <b>at least 15 minutes</b> before your match time.</span></li><li><span class="rn">3.3</span><span>Matches are played as <b>friendly challenges</b> inside the tournament clan, one attack at a time: Player 1 posts a friendly challenge on their base and Player 2 attacks; then Player 2 posts a friendly challenge on their base and Player 1 attacks. The admins decide who attacks first.</span></li><li><span class="rn">3.4</span><span><b>Bases:</b> use your current war base. Bases must not be edited between the two attacks of a match.</span></li><li><span class="rn">3.5</span><span><b>Only start an attack when an admin says.</b> Attacks started without permission may be voided.</span></li></ol></details>
-  <details class="rule-g reveal"><summary><b>04</b>Challenges</summary><ol><li><span class="rn">4.1</span><span>Every Town Hall has its own special challenges, and they <b>block the usual meta army</b> for that Town Hall.</span></li><li><span class="rn">4.2</span><span><b>Challenges stack up every round.</b> Round of 16: Challenge 1. Quarter-finals: Challenges 1 + 2. Semi-finals: Challenges 1 + 2 + 3.</span></li><li><span class="rn">4.3</span><span><b>The Final:</b> play with your <b>favourite army composition</b> in <b>esports mode</b>.</span></li><li><span class="rn">4.4</span><span>Challenges are revealed by MJ GAMING on the website and the stream overlay, at the latest when their round starts.</span></li><li><span class="rn">4.5</span><span>Breaking a challenge rule means <b>0 stars and 0%</b> for that attack.</span></li><li><span class="rn">4.6</span><span>If a challenge rule is unclear, ask the admins <b>before</b> you attack. Once an attack starts, the admins' reading of the rule is final.</span></li></ol></details>
+  <details class="rule-g reveal"><summary><b>04</b>Challenges</summary><ol><li><span class="rn">4.1</span><span>Every Town Hall has its own special challenges, and they <b>block the usual meta army</b> for that Town Hall.</span></li><li><span class="rn">4.2</span><span><b>Challenges stack up every round.</b> Round of 16: Challenge 1. Quarter-finals: Challenges 1 + 2. Semi-finals: Challenges 1 + 2 + 3. General army rules and a banned troop also apply (R16 to SF).</span></li><li><span class="rn">4.3</span><span><b>The Final:</b> play with your <b>favourite army composition</b> in <b>esports (Hard) mode</b>, with no challenges, general rules or banned troop.</span></li><li><span class="rn">4.4</span><span>Challenges are revealed by MJ GAMING on the website and the stream overlay, at the latest when their round starts. Screenshot your army before attacking; breaking a rule voids the attack.</span></li><li><span class="rn">4.5</span><span>Breaking a challenge rule means <b>0 stars and 0%</b> for that attack.</span></li><li><span class="rn">4.6</span><span>If a challenge rule is unclear, ask the admins <b>before</b> you attack. Once an attack starts, the admins' reading of the rule is final.</span></li></ol></details>
   <details class="rule-g reveal"><summary><b>05</b>Deciding the winner</summary><ol><li><span class="rn">5.1</span><span>Each player gets <b>one attack</b> per match. Admins record <b>stars, destruction % and attack time</b>.</span></li><li><span class="rn">5.2</span><span>Winner rules, in order: <b>1.</b> More stars wins. <b>2.</b> Both 3 stars: the faster attack time wins. <b>3.</b> Same stars below 3: higher destruction % wins. <b>4.</b> Same stars and same %: the faster attack time wins. <b>5.</b> Everything equal: a rematch.</span></li><li><span class="rn">5.3</span><span>The attack time is the time shown in the attack result or replay.</span></li><li><span class="rn">5.4</span><span>Players should <b>take a screenshot of their attack result</b>, in case of a dispute.</span></li></ol></details>
   <details class="rule-g reveal"><summary><b>06</b>Disconnects &amp; retries</summary><ol><li><span class="rn">6.1</span><span>If you disconnect, lose internet or the game crashes during an attack, <b>the attack counts as it ended</b>. No replays.</span></li><li><span class="rn">6.2</span><span><b>Exception:</b> if a confirmed server or game-wide issue affects the match, the admins may allow a replay.</span></li><li><span class="rn">6.3</span><span>Attacking the wrong base or the wrong challenge by mistake counts as <b>0 stars</b>, unless an admin voids it before the result is recorded.</span></li></ol></details>
   <details class="rule-g reveal"><summary><b>07</b>No-shows &amp; walkovers</summary><ol><li><span class="rn">7.1</span><span>Be ready in the clan at your match time.</span></li><li><span class="rn">7.2</span><span>If a player isn't ready <b>3 minutes</b> after the match is called, their opponent wins by <b>walkover</b>.</span></li><li><span class="rn">7.3</span><span>If both players are missing, both are out. The next-round opponent gets a walkover.</span></li><li><span class="rn">7.4</span><span>If you can't make it, tell the admins through <b>Support</b> as early as possible, so a replacement from the pre-knockout list can be used (round of 16 only).</span></li></ol></details>
@@ -685,10 +693,24 @@ function renderLive(){
   $('#livetxt').textContent=`LIVE NOW · TH${m.th} ${RL[m.round]}: ${m.p1.name} vs ${m.p2.name}`+(live.length>1?`  +${live.length-1} more`:'');
   $('#livelink').href=(STATE.links||{})[m.th]||'https://www.youtube.com/@Mariya-MALU';
 }
-load(); setInterval(()=>{if(SCRIPT_URL&&!document.hidden)load()},(CFG.REFRESH_SECONDS||15)*1000);
+load(); setInterval(()=>{if(SCRIPT_URL&&!document.hidden)load()},(CFG.REFRESH_SECONDS||5)*1000);
 if(!SCRIPT_URL)$('#demo').textContent='Preview mode: submissions are not saved until the site is connected.';
 
+
+// rules posters: each round's poster file name comes from that round's revealed challenge text, so it can't be found before the round starts
+let POSKEY='';
+async function renderPosters(){
+  const ch=STATE.chal||{}, ths=['19','18','17','16'].filter(t=>(ch[t]||{}).rules&&(ch[t].items||[]).length);
+  const box=$('#posters'); if(!ths.length||!crypto.subtle){box.classList.remove('on');POSKEY='';return}
+  const g=ch[ths[0]].rules[0], key=g+ths.map(t=>ch[t].items.length).join(); if(key===POSKEY)return; POSKEY=key;
+  const h=async k=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(g+'|'+k)))].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,20);
+  const RN=['Round of 16','Quarter-finals','Semi-finals'];
+  const list=[['gen','General rules · all Town Halls']];ths.forEach(t=>{const it=ch[t].items;list.push([t+'|'+it[it.length-1],'TH'+t+' · '+(RN[it.length-1]||'all challenges')]);if(t==='16')list.push(['mirror','TH16 mirror army (R16)'])});
+  const items=await Promise.all(list.map(async([k,l])=>{const f='rules/'+(await h(k))+'.jpg';return `<a href="${f}" target="_blank" rel="noopener"><img src="${f}" alt="${l}" loading="lazy" onerror="this.parentNode.remove()"><small>${l}</small></a>`}));
+  $('#pgrid').innerHTML=items.join(''); box.classList.add('on');
+}
 function renderExtras(){
+  renderPosters();
   // banner
   const an=STATE.announce||{}, ab=$('#annbar'); ab.className='annbar'+(an.on&&an.text?' on '+(an.style||'info'):''); $('#anntxt').textContent=an.text||'';
   // challenges
@@ -697,7 +719,8 @@ function renderExtras(){
     const its=c.items||[], tot=Math.max(c.total||0,its.length), RL=['R16','+ QF','+ SF'], UL=['Round of 16','quarter-finals','semi-finals'];
     if(its.length){let li='';for(let k=0;k<Math.max(tot,its.length);k++)li+=k<its.length?`<li class="cr"><span class="rt">${RL[k]||'+'}</span><span>${esc(its[k])}</span></li>`:`<li class="cr lk"><span class="rt">${RL[k]||'+'}</span><span><i class="fa-solid fa-lock"></i> Challenge ${k+1} · unlocks in the ${UL[k]||'next round'}</span></li>`;
       li+=`<li class="cr fin"><span class="rt">FINAL</span><span>Favourite army + esports mode</span></li>`;
-      return `<div class="lock open reveal in" style="--c:${col}"><span class="badge2">${c.on||its.length>=tot?'REVEALED':'LIVE · '+its.length+' OF '+tot}</span><h3>TH${th} ${esc(c.title||'Challenges')}</h3><ul>${li}</ul></div>`}
+      const gen=(c.ban||c.rules)?`<div class="cgen"><b><i class="fa-solid fa-ban"></i> Banned troop: ${esc(c.ban||'none')}</b>${(c.rules||[]).map(r=>`<span>${esc(r)}</span>`).join('')}<em>Round of 16 to semi-final · the Final is free</em></div>`:'';
+      return `<div class="lock open reveal in" style="--c:${col}"><span class="badge2">${c.on||its.length>=tot?'REVEALED':'LIVE · '+its.length+' OF '+tot}</span><h3>TH${th} ${esc(c.title||'Challenges')}</h3>${gen}<ul>${li}</ul></div>`}
     return `<div class="lock reveal in"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9zm3 4a2 2 0 0 1 1 3.7V19h-2v-1.3A2 2 0 0 1 12 14z"/></svg><h3>TH${th} Challenges</h3><p>Locked · revealed by MJ GAMING</p></div>`}).join('');
   // champions
   $('#champs').innerHTML=['19','18','17','16'].map(th=>{const f=(STATE.matches||[]).find(m=>String(m.th)===th&&m.round==='F');const w=f&&f.winner?(f.winner==1?f.p1:f.p2).name:'';const ru=f&&f.winner?(f.winner==1?f.p2:f.p1).name:'';

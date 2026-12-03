@@ -7,7 +7,7 @@ window.MJ_CONFIG = {
   START: "2026-12-07T00:00:00+05:30",
 
   // 3. How often the public bracket refreshes, in seconds:
-  REFRESH_SECONDS: 15,
+  REFRESH_SECONDS: 5,
 
   // 4. How often the stream overlay (overlay.html) updates, in seconds:
   OVERLAY_SECONDS: 5

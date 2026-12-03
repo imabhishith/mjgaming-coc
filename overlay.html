@@ -240,7 +240,8 @@ function renderTicker(S,m){
     it.push(`<i class="fa-solid fa-trophy"></i>TH${x.th} ${RS[x.round]} · <b>${esc(W.name)}</b> beat ${esc(L.name)} · ${W.s}${SI} ${W.p}%`)});
   if(m){const {r,items}=chalFor(S,m);
     if(r===3)it.push(`<i class="fa-solid fa-crown"></i>TH${m.th} FINAL: <b>favourite army</b> + <b>esports mode</b>`);
-    else if(items.length)it.push(`<i class="fa-solid fa-layer-group"></i>TH${m.th} ${RS[m.round]} challenges: `+items.slice(0,r+1).map((x,k)=>`<b>${k+1}. ${esc(x)}</b>`).join(' + '));
+    else if(items.length){it.push(`<i class="fa-solid fa-layer-group"></i>TH${m.th} ${RS[m.round]} challenges: `+items.slice(0,r+1).map((x,k)=>(r>0&&/\(R16 only\)/i.test(x))?'':`<b>${k+1}. ${esc(x)}</b>`).filter(Boolean).join(' + '));
+      const cc=(S.chal||{})[m.th]||{};if(cc.ban)it.push(`<i class="fa-solid fa-ban"></i>TH${m.th} banned troop: <b>${esc(cc.ban)}</b> · No Squads, Clan Castle, Siege or Clone · max 3 of each troop · max 4 dragons`)}
     const order={R16:0,QF:1,SF:2,F:3};const ms2=(S.matches||[]).filter(x=>String(x.th)===String(m.th));
     const n=ms2.filter(x=>!(x.th===m.th&&x.round===m.round&&x.m===m.m)&&!x.winner&&x.p1.name&&x.p2.name).sort((a,b)=>order[a.round]-order[b.round]||a.m-b.m)[0];
     if(n)it.push(`<i class="fa-solid fa-forward"></i>UP NEXT: <b>${esc(n.p1.name)}</b> vs <b>${esc(n.p2.name)}</b> · ${RS[n.round]} M${n.m}`)}
@@ -256,8 +257,9 @@ function chalFor(S,m){const c=(S.chal||{})[m.th]||{};const r=['R16','QF','SF','F
 function renderChal(S,m){
   const {r,items}=chalFor(S,m);let h='';
   if(r===3){h=`<div class="cr fin"><span class="n"><i class="fa-solid fa-crown"></i></span><span>FAVOURITE ARMY + ESPORTS MODE</span></div>`;$('#chH').textContent='THE FINAL';$('#chB').textContent='NO LIMITS'}
-  else{for(let k=0;k<=r;k++){h+=k<items.length?`<div class="cr c${k+1} ${k===r?'new':''}"><span class="n">${k+1}</span><span>${esc(items[k])}</span>${k===r&&r>0?'<span class="nw">NEW</span>':''}</div>`:`<div class="cr lk"><span class="n">${k+1}</span><span><i class="fa-solid fa-lock"></i> Revealed soon</span></div>`}
-    $('#chH').textContent=(RS[m.round]||'')+' CHALLENGES';$('#chB').textContent=(r+1)+' ACTIVE'}
+  else{const r16only=k=>r>0&&/\(R16 only\)/i.test(items[k]||'');let act=0;
+    for(let k=0;k<=r;k++){if(r16only(k))continue;act++;h+=k<items.length?`<div class="cr c${k+1} ${k===r?'new':''}"><span class="n">${k+1}</span><span>${esc(items[k])}</span>${k===r&&r>0?'<span class="nw">NEW</span>':''}</div>`:`<div class="cr lk"><span class="n">${k+1}</span><span><i class="fa-solid fa-lock"></i> Revealed soon</span></div>`}
+    $('#chH').textContent=(RS[m.round]||'')+' CHALLENGES';$('#chB').textContent=act+' ACTIVE'}
   if(h!==lastChal){lastChal=h;$('#chl').innerHTML=h}
 }
 // ---------- confetti ----------

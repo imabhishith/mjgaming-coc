@@ -15,6 +15,20 @@ const SEND_EMAILS = true;       // set to false to stop all automatic emails
 const REG_CLOSE = '2026-12-06T20:00:00+05:30';   // registration closes for every Town Hall (Dec 6, 8 PM IST)
 const DEFAULT_CLAN = MJ_CLAN;   // set in the Apps Script loader
 const MATCH_TIME = '8 PM - 11 PM IST';
+// Army rules for Round of 16 to Semi-final (the Final is free: favourite army + Hard Mode)
+const MJ_R_ = (function () {   // challenge text, encrypted (key = admin PINs in the loader)
+  const k = Object.keys(MJ_ADMINS).sort().join(''), b = Utilities.base64Decode('ShFVEQtsFnpYFGtDQVlTSxwTW1oZdVtYXxNxUkJDWFEXQEpdW0hEGF9BFUZJU1tVQh8SXV4XZ11SU10SeVlUUFldUBkZWFgZcl9dXVQXZ0RSWFQQGBp6WUgTBhVWUBdcUFBaE0VFW1tHFExLRF0VFBJ+VE0ZAhddQ1JVXF9EFF1ZFExdQFlbGBh3R1ReWVkVEXZeVlJDRlsXcEpTU1dZFBB3R1ReWVkZY1pWVkMbFH1ZUl1AWlcXfEJSUlpXGhdqRENXQRFzRlVQW1YbFmUbGlMRD04bBwEbC0gQUVBZFg4VZ01CUUoXYVVHXBcVFF5NVF5BEQtsFnleRkpdRhhWSl1KFR1rBwEZXl1eShgNFEdWWV0SQEpYV0BAFVRXUhdRVEFdVkIXUltFFFpdQFAXSFxSTFBLRRsZUEFfShFbXVpcFEtaVUpSXBBRTBVNXlIZUFdfWl9EGBRERF1eWEsXWUJWFUxWQ0UZUltdWlJSFhgVeVlKFAwXS0BWWVlKFh9bRFpeVxFOW0FFFFdFWhhWSl1KHBcVFHlWEXdTQVoXcVheTFFAFExFV19DRhdkSxsbAAQQCUoVVlVZFgIQcEpWX19dFWdQUlJLEx8QWkVSWUcVDmMQelcXfFFBXhVKRlJVXUAQHxN4WlhOFAoSXF1FV1VAFxkbeFgZWVZTX1hZUxQfWlcSfF1WVFVBRhkZWFgZeVZTXxFkRFFbWBEQaUUbGgELFw9CFFVYXxEIEWVfRltAUUoQGBpeTFVeRhcDbRV0UEsSBRFDRltYRBhGTUhSSxIfF3tWFmRMQVZAE0VFW1tHRxoeFnZYGHZBUFBDUxdqQVZeXxNqSRgVBQEQDkMVWlFdFw8bZFhWRRNgWlVSRhYbFlFGUVVEGgpoF3tWFnJJWFASVkBCXURaUVZGFhQVf0JcQFtdFlhXXUoSG19YFFVeRhhGRldYSEMaFxkbeVlcEUBCVl1bFEBORF0SW1ZbQRAbVFlVFkRJVF9eQBFaQUdDFFpXFExfXRBAVFhcFkRJVF9eGhNqSUlK');
+  const o = b.map(function (x, i) { const v = (x & 255) ^ k.charCodeAt(i % k.length); return v > 127 ? v - 256 : v; });
+  return JSON.parse(Utilities.newBlob(o).getDataAsString('UTF-8'));
+})();
+const GENERAL_RULES = MJ_R_.g;
+const DEFAULT_CHAL = MJ_R_.c;
+
+function chalOf_(raw, t) {            // saved challenge settings, or the defaults
+  const c = jget_(raw, 'chal_' + t, null) || {}, def = DEFAULT_CHAL[t] || { ban: '', items: [] };
+  const items = (c.items || []).filter(String).length ? c.items : def.items;
+  return { on: !!c.on, title: c.title || '', items: items, ban: c.ban != null && c.ban !== '' ? c.ban : def.ban };
+}
 // ==========================
 
 function regOpen_() { return Date.now() < new Date(REG_CLOSE).getTime(); }
@@ -208,7 +222,7 @@ function publicState_() {
   }));
   const st = settings_(), chal = {}, checkin = {};
   THS.forEach(t => {
-    const c2 = jget_(st, 'chal_' + t, { on: false, title: '', items: [] });
+    const c2 = chalOf_(st, t);
     // challenges stack up: R16 = challenge 1, QF = 1+2, SF = 1+2+3, Final = favourite army + esports mode.
     // Locked challenges still unlock automatically, round by round, as soon as a match of that round starts.
     const items = c2.items || [];
@@ -216,6 +230,7 @@ function publicState_() {
     matches.forEach(m => { if (m.th === t && (m.status === 'live' || m.status === 'ended' || (m.winner && m.note !== 'Bye'))) reached = Math.max(reached, ROUNDS.indexOf(m.round)); });
     const shown = c2.on ? items.length : Math.min(items.length, reached + 1);
     chal[t] = { on: !!c2.on, title: c2.title || '', items: items.slice(0, shown), total: items.length, reached: reached };
+    if (shown > 0) { chal[t].ban = c2.ban; chal[t].rules = GENERAL_RULES; }   // general rules + banned troop go public with the challenges
     checkin[t] = st['checkin_' + t] === 'open';
   });
   const ann = jget_(st, 'announce', { on: false });
@@ -289,7 +304,7 @@ function boot_(who) {               // everything the admin panel needs, all Tow
       const st = publicState_();
       st.matches = matAll_().map(m => { const o = Object.assign({}, m); delete o.row; return o; });
       const raw = settings_(), chalAll = {}, clanAll = {}, players = {};
-      THS.forEach(t => { chalAll[t] = jget_(raw, 'chal_' + t, { on: false, title: '', items: [] });
+      THS.forEach(t => { chalAll[t] = chalOf_(raw, t);
         clanAll[t] = { main: clanOr_(jget_(raw, 'clan' + t, null), t, 'main'), pre: clanOr_(jget_(raw, 'pre' + t, null), t, 'pre') }; });
       const rows = regRows_();
       THS.forEach(t => { players[t] = rows.filter(r => String(r[4]) === 'TH' + t).map(r => ({
@@ -336,7 +351,7 @@ function adminCore_(d) {
       THS.forEach(ensureBracket_);
       const st = publicState_();
       st.matches = matAll_().map(m => { const o = Object.assign({}, m); delete o.row; return o; });
-      const raw = settings_(), chalAll = {}; THS.forEach(t => { chalAll[t] = jget_(raw, 'chal_' + t, { on: false, title: '', items: [] }); });
+      const raw = settings_(), chalAll = {}; THS.forEach(t => { chalAll[t] = chalOf_(raw, t); });
       const clanAll = {}; THS.forEach(t => { clanAll[t] = { main: clanOr_(jget_(raw, 'clan' + t, null), t, 'main'), pre: clanOr_(jget_(raw, 'pre' + t, null), t, 'pre') }; });
       return json_(Object.assign(st, { name: who, chalAll: chalAll, clanAll: clanAll, announceAll: jget_(raw, 'announce', { on: false, text: '', style: 'info' }), autoRemind: raw['auto_remind'] === 'on' }));
     }
@@ -483,7 +498,7 @@ function adminCore_(d) {
     if (d.action === 'chal') {               // challenge text + reveal switch per Town Hall
       if (!THS.includes(th)) return json_({ ok: false, error: 'th' });
       const items = (Array.isArray(d.items) ? d.items : String(d.items || '').split('\n')).map(x => clean_(x, 160)).filter(Boolean).slice(0, 12);
-      setSet_('chal_' + th, JSON.stringify({ on: !!d.on, title: clean_(d.title, 60), items: items }));
+      setSet_('chal_' + th, JSON.stringify({ on: !!d.on, title: clean_(d.title, 60), items: items, ban: clean_(d.ban, 60) }));
       return json_({ ok: true });
     }
 
