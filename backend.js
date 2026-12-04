@@ -44,12 +44,97 @@ const REG = 'Registrations';
 const MAT = 'Matches';
 const SET = 'Settings';
 const TIX = 'Tickets';
+const LOG = 'Log';
+const LOG_HEADERS = ['Time', 'By', 'Type', 'Action', 'TH', 'Details'];
 const TIX_HEADERS = ['Ticket', 'Created', 'Name', 'Email', 'In-game name', 'Town Hall', 'Topic', 'Message', 'Status', 'Replies', 'Last replied by', 'Last replied at'];
 const REG_HEADERS = ['Timestamp', 'Name', 'In-game name', 'Player tag', 'Town Hall', 'WhatsApp', 'Email',
-                     'YouTube', 'Instagram/Discord', 'Subscribed', 'Agreed', 'Qualified', 'Welcome mail', 'Clan mail', 'Check-in', 'Pre-knockout invite', 'IP address', 'Device ID', 'Base check'];
+                     'YouTube', 'Instagram/Discord', 'Subscribed', 'Agreed', 'Qualified', 'Welcome mail', 'Clan mail', 'Check-in', 'Pre-knockout invite', 'IP address', 'Device ID', 'Base check', 'Result mail', 'Rush check'];
 const MAT_HEADERS = ['Key', 'TH', 'Round', 'Match', 'P1 Tag', 'P1 Name', 'P2 Tag', 'P2 Name',
                      'P1 Stars', 'P1 %', 'P1 Time (s)', 'P2 Stars', 'P2 %', 'P2 Time (s)',
-                     'Winner', 'Note', 'Updated by', 'Updated at', 'Status', 'Time', 'Reminded'];
+                     'Winner', 'Note', 'Updated by', 'Updated at', 'Status', 'Time', 'Reminded', 'Called'];
+
+// ---------- admins ----------
+const OWNER = 'ABHISHITH';            // only this admin can add or remove other admins
+function admins_() {                  // fixed admins (from the loader) + admins added from the admin panel
+  return Object.assign({}, jget_(settings_(), 'admins_extra', {}), ADMINS);
+}
+function adminList_() {
+  const extra = jget_(settings_(), 'admins_extra', {});
+  return Object.keys(ADMINS).map(p => ({ pin: p, name: ADMINS[p], fixed: true }))
+    .concat(Object.keys(extra).filter(p => !ADMINS[p]).map(p => ({ pin: p, name: extra[p], fixed: false })));
+}
+
+// ---------- activity log (all admins can see it) ----------
+let ACTOR_ = 'Website', LOGBUF_ = [];
+function log_(type, action, th, details) { LOGBUF_.push([new Date(), ACTOR_, type, action, th ? 'TH' + String(th).replace(/\D/g, '') : '', String(details || '').slice(0, 500)]); }
+function flushLog_() {
+  if (!LOGBUF_.length) return;
+  try { const s = sh_(LOG, LOG_HEADERS); s.getRange(s.getLastRow() + 1, 1, LOGBUF_.length, LOG_HEADERS.length).setValues(LOGBUF_); } catch (e) {}
+  LOGBUF_ = [];
+}
+const ACT_LABEL_ = { delete: 'Deleted registration', editplayer: 'Edited player', resend: 'Resent welcome mail', clanmail: 'Emailed clan details', ticketReply: 'Replied to ticket',
+  ticketStatus: 'Changed ticket status', ticketDelete: 'Deleted ticket', clanSave: 'Saved clan details', preInvite: 'Sent pre-knockout invites', announce: 'Updated website banner',
+  chal: 'Updated challenges', checkinOpen: 'Check-in open/close', checkinMail: 'Emailed check-in links', checkinSet: 'Check-in (by admin)', time: 'Set match time',
+  autotime: 'Auto-filled match times', remind: 'Sent match reminders', autoRemind: 'Automatic reminders on/off', qualify: 'Final 16 tick', basecheck: 'Base check tick',
+  draw: 'Drew the bracket', cocKey: 'Saved CoC API key', heroCaps: 'Updated hero caps', rushcheck: 'Checked rushed bases', kick: 'Kicked player (rushed base)', slot: 'Changed a bracket slot', link: 'Set live link', status: 'Changed match status', attack: 'Saved attack', result: 'Declared winner',
+  clear: 'Cleared match result', call: 'Called attack', adminAdd: 'Added admin', adminRemove: 'Removed admin', resultMail: 'Sent not-selected / thank-you emails' };
+function logAdmin_(d, o) {
+  const bits = [], tagName = {};
+  if (d.tag) { try { regRows_().forEach(r => { tagName[String(r[3]).toUpperCase()] = r[2]; }); } catch (e) {} bits.push((tagName[String(d.tag).toUpperCase()] || '') + ' ' + d.tag); }
+  if (d.key) bits.push('match ' + d.key);
+  if (d.action === 'adminAdd') bits.push(String(o.name || d.name || ''));
+  if (d.action === 'adminRemove') bits.push('admin removed');
+  if (d.action === 'chal') bits.push('reveal level ' + (Number(d.lvl) || 0) + (d.ban ? ' · ban ' + d.ban : ''));
+  if (d.action === 'resultMail') bits.push('reason: ' + (OUT_REASONS_[d.reason] || d.reason));
+  if (d.action === 'announce') bits.push((d.on ? 'shown: ' : 'hidden: ') + String(d.text || '').slice(0, 80));
+  if (d.action === 'link') bits.push(d.url ? String(d.url) : 'removed');
+  if (d.action === 'status') bits.push(String(d.status || 'upcoming'));
+  if (d.action === 'call') bits.push(String(d.side || '').toUpperCase() + (d.on ? ' called (2 min timer)' : ' call undone'));
+  if (d.action === 'time') bits.push(String(d.time || 'cleared'));
+  if (d.action === 'clanSave' || d.action === 'clanmail') bits.push(String(d.clanName || '') + ' ' + String(d.clanTag || '') + (d.audience ? ' · to ' + d.audience : ''));
+  if (d.action === 'ticketReply' || d.action === 'ticketStatus' || d.action === 'ticketDelete') bits.push('ticket ' + d.id + (d.status ? ' · ' + d.status : ''));
+  if ('on' in d && ['qualify', 'basecheck', 'checkinSet', 'checkinOpen', 'autoRemind'].includes(d.action)) bits.push(d.on ? 'ON' : 'OFF');
+  if (d.action === 'attack') bits.push(String(d.side || '').toUpperCase() + ': ' + d.s + '★ ' + (d.p === undefined ? '' : d.p + '% ') + (d.t ? d.t + 's' : ''));
+  if (d.action === 'result') { try { const m = byKey_(matAll_())[d.key]; if (m && m.winner) bits.push(m.p1.name + ' vs ' + m.p2.name + ' · winner ' + (m.winner == 1 ? m.p1.name : m.p2.name) + (m.note ? ' (' + m.note + ')' : '')); } catch (e) {} }
+  if (d.action === 'rushcheck') bits.push('checked ' + (o.checked || 0) + ', rushed ' + (o.rushed || 0) + (o.result ? ' · ' + String(o.result).split(' · ').slice(0, 2).join(' ') : ''));
+  if (d.action === 'kick') bits.push('email: ' + String(o.mail || ''));
+  if (o && o.sent != null) bits.push('sent ' + o.sent + (o.failed ? ', failed ' + o.failed : ''));
+  log_('Admin', ACT_LABEL_[d.action] || d.action, d.th, bits.filter(String).join(' · '));
+}
+
+// ---------- rushed-base check (official Clash of Clans API through the free RoyaleAPI proxy) ----------
+// Heroes are compared with the max levels of the PREVIOUS Town Hall. Admins can correct these caps in the Site tab.
+const HERO_CAPS_DEFAULT = {
+  '15': { 'Barbarian King': 90, 'Archer Queen': 90, 'Minion Prince': 70, 'Grand Warden': 65, 'Royal Champion': 40, 'Dragon Duke': 10 },
+  '16': { 'Barbarian King': 95, 'Archer Queen': 95, 'Minion Prince': 80, 'Grand Warden': 70, 'Royal Champion': 45, 'Dragon Duke': 15 },
+  '17': { 'Barbarian King': 100, 'Archer Queen': 100, 'Minion Prince': 90, 'Grand Warden': 80, 'Royal Champion': 50, 'Dragon Duke': 20 },
+  '18': { 'Barbarian King': 110, 'Archer Queen': 110, 'Minion Prince': 95, 'Grand Warden': 85, 'Royal Champion': 55, 'Dragon Duke': 25 } };
+const HERO_SHORT_ = { 'Barbarian King': 'BK', 'Archer Queen': 'AQ', 'Minion Prince': 'MP', 'Grand Warden': 'GW', 'Royal Champion': 'RC', 'Dragon Duke': 'DD' };
+function heroCaps_(raw) { return jget_(raw || settings_(), 'hero_caps', HERO_CAPS_DEFAULT); }
+function rushFetch_(tags, raw) {          // tag -> result text for the "Rush check" column
+  raw = raw || settings_();
+  const key = raw['coc_key']; if (!key) return null;
+  const caps = heroCaps_(raw), out = {};
+  const reqs = tags.map(t => ({ url: 'https://cocproxy.royaleapi.dev/v1/players/' + encodeURIComponent('#' + String(t).replace(/^#/, '').toUpperCase()),
+    headers: { Authorization: 'Bearer ' + key, Accept: 'application/json' }, muteHttpExceptions: true }));
+  const res = UrlFetchApp.fetchAll(reqs);
+  res.forEach((r, i) => { out[String(tags[i]).toUpperCase()] = rushText_(r, caps); });
+  return out;
+}
+function rushText_(r, caps) {
+  const at = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'dd MMM HH:mm');
+  const code = r.getResponseCode();
+  if (code === 404) return 'ERROR · tag not found · ' + at;
+  if (code === 403) return 'ERROR · API key / IP not allowed · ' + at;
+  if (code !== 200) return 'ERROR · API ' + code + ' · ' + at;
+  const p = JSON.parse(r.getContentText()), th = Number(p.townHallLevel) || 0, cap = caps[String(th - 1)] || {};
+  const hs = (p.heroes || []).filter(h => h.village === 'home'), lv = {}; hs.forEach(h => lv[h.name] = h.level);
+  let sum = 0, n = 0; const parts = [];
+  Object.keys(cap).forEach(name => { const c = cap[name]; if (!c) return; const l = lv[name] || 0; sum += Math.min(l / c, 1); n++; parts.push((HERO_SHORT_[name] || name) + ' ' + l + '/' + c); });
+  const pct = n ? Math.round(sum / n * 100) : 0;
+  const verdict = pct >= 95 ? 'OK' : pct >= 80 ? 'BORDERLINE' : 'RUSHED';
+  return verdict + ' · ' + pct + '% · TH' + th + ' · ' + parts.join(' ') + ' · war stars ' + (p.warStars || 0) + ' · ' + at;
+}
 
 // ---------- sheet helpers ----------
 function sh_(name, headers) {
@@ -126,13 +211,13 @@ function matAll_() {
     p1: { tag: r[4], name: r[5], s: r[8], p: r[9], t: r[10] },
     p2: { tag: r[6], name: r[7], s: r[11], p: r[12], t: r[13] },
     winner: r[14] === '' ? 0 : Number(r[14]), note: r[15], by: r[16],
-    at: r[17] ? new Date(r[17]).toISOString() : '', status: r[18] || '', time: fmtHM_(r[19]), reminded: r[20] || '',
+    at: r[17] ? new Date(r[17]).toISOString() : '', status: r[18] || '', time: fmtHM_(r[19]), reminded: r[20] || '', called: (function () { try { return r[21] ? JSON.parse(r[21]) : {}; } catch (e) { return {}; } })(),
   }));
 }
 function writeMatch_(m) {
   matSheet_().getRange(m.row, 1, 1, MAT_HEADERS.length).setValues([[
     m.key, m.th, m.round, m.m, m.p1.tag, m.p1.name, m.p2.tag, m.p2.name,
-    m.p1.s, m.p1.p, m.p1.t, m.p2.s, m.p2.p, m.p2.t, m.winner || '', m.note || '', m.by || '', m.at ? new Date(m.at) : '', m.status || '', m.time ? "'" + m.time : '', m.reminded || '']]);
+    m.p1.s, m.p1.p, m.p1.t, m.p2.s, m.p2.p, m.p2.t, m.winner || '', m.note || '', m.by || '', m.at ? new Date(m.at) : '', m.status || '', m.time ? "'" + m.time : '', m.reminded || '', m.called && Object.keys(m.called).length ? JSON.stringify(m.called) : '']]);
 }
 function ensureBracket_(th) {
   const all = matAll_();
@@ -146,6 +231,11 @@ function ensureBracket_(th) {
 }
 function site_() { const u = String(SITE_URL || '').replace(/\/+$/, ''); return { url: u, youtube: YOUTUBE_URL, logo: u ? u + '/logo.png' : '' }; }
 function sendMail_(to, m) {
+  const r = sendMailRaw_(to, m);
+  log_('Email', m.subject, (String(m.subject).match(/TH(\d\d)/) || [])[1] || '', to + ' · ' + r);
+  return r;
+}
+function sendMailRaw_(to, m) {
   if (!SEND_EMAILS) return 'Off';
   try { MailApp.sendEmail({ to: to, subject: m.subject, htmlBody: m.html, body: m.text, name: 'MJ GAMING' }); return 'Sent ' + Utilities.formatDate(new Date(), 'Asia/Kolkata', 'dd MMM HH:mm'); }
   catch (e) { return 'Failed: ' + String(e).slice(0, 60); }
@@ -171,6 +261,19 @@ function num_(v, lo, hi) { if (v === '' || v == null) return ''; const n = Numbe
 
 // ---------- tie-break rule ----------
 // More stars wins. Equal 3 stars: faster time wins. Equal stars below 3: higher % wins, then faster time.
+const WALKOVER_SECONDS = 120;           // a player who does not attack within 2 minutes of being called loses by walkover
+function statBad_(s, p, t) {            // Clash of Clans star rules: 1★ = 50% or Town Hall, 2★ = 50% + Town Hall, 3★ = 100%
+  if (s === '' || s == null) return '';
+  s = Number(s); p = p === '' || p == null ? null : Number(p); t = t === '' || t == null ? null : Number(t);
+  if (p != null) {
+    if (p === 100 && s !== 3) return 'stat_100';
+    if (s === 3 && p !== 100) return 'stat_3';
+    if (s === 2 && p < 50) return 'stat_2';
+    if (s === 0 && p >= 50) return 'stat_0';
+  }
+  if (t != null && (t < 1 || t > 180)) return 'stat_time';
+  return '';
+}
 function decide_(a, b) {
   if (a.s === '' || b.s === '') return { w: 0, why: '' };
   if (a.s !== b.s) return { w: a.s > b.s ? 1 : 2, why: 'More stars' };
@@ -216,7 +319,7 @@ function publicState_() {
   const rows = regRows_(), c = counts_(rows);
   const ci = {}; rows.forEach(r => { if (r[14]) ci[String(r[3]).toUpperCase()] = true; });
   const matches = matAll_().map(m => ({
-    key: m.key, th: m.th, round: m.round, m: m.m, winner: m.winner, note: m.note, status: m.status, time: m.time, at: m.at,
+    key: m.key, th: m.th, round: m.round, m: m.m, winner: m.winner, note: m.note, status: m.status, time: m.time, at: m.at, called: m.called || {},
     p1: { name: m.p1.name, s: m.p1.s, p: m.p1.p, t: m.p1.t, ci: !!ci[String(m.p1.tag).toUpperCase()] },
     p2: { name: m.p2.name, s: m.p2.s, p: m.p2.p, t: m.p2.t, ci: !!ci[String(m.p2.tag).toUpperCase()] },
   }));
@@ -251,10 +354,12 @@ function bust_() { try { CacheService.getScriptCache().remove('state'); } catch 
 function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad' }); }
-  if (d.action === 'ticket') return ticket_(d);
-  if (d.action === 'lookup' || d.action === 'checkin') return player_(d);
-  if (d.action && d.action !== 'register') return admin_(d);
-  return register_(d);
+  try {
+    if (d.action === 'ticket') return ticket_(d);
+    if (d.action === 'lookup' || d.action === 'checkin') return player_(d);
+    if (d.action && d.action !== 'register') return admin_(d);
+    return register_(d);
+  } finally { flushLog_(); }
 }
 
 function register_(d) {
@@ -292,6 +397,7 @@ function register_(d) {
   // saved: send the confirmation email outside the lock so other sign-ups don't wait
   let mail = '';
   try { mail = sendMail_(email, emailWelcome_(rec, site_())); sheet.getRange(row, 13).setValue(mail); } catch (e) {}
+  try { const rc = rushFetch_([rec.tag]); if (rc) sheet.getRange(row, 21).setValue(rc[String(rec.tag).toUpperCase()]); } catch (e) {}   // automatic rushed-base check
   return json_({ ok: true, counts: c, mailed: String(mail).indexOf('Sent') === 0 });
 }
 
@@ -308,23 +414,27 @@ function boot_(who) {               // everything the admin panel needs, all Tow
         clanAll[t] = { main: clanOr_(jget_(raw, 'clan' + t, null), t, 'main'), pre: clanOr_(jget_(raw, 'pre' + t, null), t, 'pre') }; });
       const rows = regRows_();
       THS.forEach(t => { players[t] = rows.filter(r => String(r[4]) === 'TH' + t).map(r => ({
-        name: r[1], ign: r[2], tag: r[3], phone: r[5], email: r[6], yt: r[7], social: r[8], q: r[11] === 'Yes', mail: r[12], clan: r[13], ci: r[14] ? String(r[14]) : '', pre: r[15] ? String(r[15]) : '', ip: r[16] ? String(r[16]) : '', dev: r[17] ? String(r[17]) : '', base: r[18] ? String(r[18]) : '', at: r[0] ? new Date(r[0]).toISOString() : '' })); });
+        name: r[1], ign: r[2], tag: r[3], phone: r[5], email: r[6], yt: r[7], social: r[8], q: r[11] === 'Yes', mail: r[12], clan: r[13], ci: r[14] ? String(r[14]) : '', pre: r[15] ? String(r[15]) : '', ip: r[16] ? String(r[16]) : '', dev: r[17] ? String(r[17]) : '', base: r[18] ? String(r[18]) : '', out: r[19] ? String(r[19]) : '', rush: r[20] ? String(r[20]) : '', at: r[0] ? new Date(r[0]).toISOString() : '' })); });
       const ts = sh_(TIX, TIX_HEADERS), tn = ts.getLastRow();
       const tickets = tn < 2 ? [] : ts.getRange(2, 1, tn - 1, TIX_HEADERS.length).getValues().map(r => ({
         id: r[0], at: r[1] ? new Date(r[1]).toISOString() : '', name: r[2], email: r[3], ign: r[4], th: r[5], topic: r[6], message: r[7],
         status: r[8], thread: thread_(r[9], r[10], r[11]), by: r[10], repliedAt: r[11] ? new Date(r[11]).toISOString() : '' })).reverse();
       return (Object.assign(st, { name: who, chalAll: chalAll, clanAll: clanAll, announceAll: jget_(raw, 'announce', { on: false, text: '', style: 'info' }),
-        autoRemind: raw['auto_remind'] === 'on', players: players, tickets: tickets }));
+        autoRemind: raw['auto_remind'] === 'on', players: players, tickets: tickets,
+        owner: who === OWNER, admins: who === OWNER ? adminList_() : [], cocKey: !!raw['coc_key'], heroCaps: heroCaps_(raw) }));
 }
 
 // admin requests: after any change, send back fresh panel data in the same reply (no second request)
 function admin_(d) {
   const out = adminCore_(d);
-  const READ = ['login', 'state', 'players', 'tickets', 'boot', 'quota'];
+  const READ = ['login', 'state', 'players', 'tickets', 'boot', 'quota', 'log'];
+  if (!READ.includes(d.action) && !d.preview) {
+    try { const o = typeof out.getContent === 'function' ? JSON.parse(out.getContent()) : out; if (o.ok) logAdmin_(d, o); } catch (e) {}
+  }
   if (!d.boot || READ.includes(d.action)) return out;
   try {
     const o = typeof out.getContent === 'function' ? JSON.parse(out.getContent()) : out;
-    const who = ADMINS[String(d.pin || '')];
+    const who = admins_()[String(d.pin || '')];
     if (who) o.boot = boot_(who);
     return json_(o);
   } catch (e) { return out; }
@@ -334,16 +444,22 @@ function adminCore_(d) {
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get('fails') || 0);
   if (fails >= 6) return json_({ ok: false, error: 'locked' });
-  const who = ADMINS[String(d.pin || '')];
+  const who = admins_()[String(d.pin || '')];
   if (!who) { cache.put('fails', String(fails + 1), 600); return json_({ ok: false, error: 'pin' }); }
 
   // read-only actions skip the lock, so several admin requests run at the same time (fast tab switching)
-  const READ = ['login', 'state', 'players', 'tickets', 'boot', 'quota'];
+  ACTOR_ = who;
+  const READ = ['login', 'state', 'players', 'tickets', 'boot', 'quota', 'log'];
   const lock = READ.includes(d.action) ? null : LockService.getScriptLock();
   if (lock) lock.waitLock(25000);
   try {
     const th = String(d.th || '');
     if (d.action === 'login') return json_({ ok: true, name: who });
+    if (d.action === 'log') {                // activity log, newest first
+      const s = sh_(LOG, LOG_HEADERS), n = s.getLastRow(), k = Math.min(Math.max(n - 1, 0), 1500);
+      const rows = k ? s.getRange(n - k + 1, 1, k, LOG_HEADERS.length).getValues().reverse().map(r => ({ at: r[0] ? new Date(r[0]).toISOString() : '', by: r[1], type: r[2], action: r[3], th: r[4], details: r[5] })) : [];
+      return json_({ ok: true, rows: rows, total: Math.max(n - 1, 0) });
+    }
 
     if (d.action === 'boot') return json_(boot_(who));
 
@@ -359,7 +475,7 @@ function adminCore_(d) {
     if (d.action === 'players') {
       if (!THS.includes(th)) return json_({ ok: false, error: 'th' });
       const list = regRows_().filter(r => String(r[4]) === 'TH' + th).map(r => ({
-        name: r[1], ign: r[2], tag: r[3], phone: r[5], email: r[6], yt: r[7], social: r[8], q: r[11] === 'Yes', mail: r[12], clan: r[13], ci: r[14] ? String(r[14]) : '', pre: r[15] ? String(r[15]) : '', ip: r[16] ? String(r[16]) : '', dev: r[17] ? String(r[17]) : '', base: r[18] ? String(r[18]) : '', at: r[0] ? new Date(r[0]).toISOString() : '' }));
+        name: r[1], ign: r[2], tag: r[3], phone: r[5], email: r[6], yt: r[7], social: r[8], q: r[11] === 'Yes', mail: r[12], clan: r[13], ci: r[14] ? String(r[14]) : '', pre: r[15] ? String(r[15]) : '', ip: r[16] ? String(r[16]) : '', dev: r[17] ? String(r[17]) : '', base: r[18] ? String(r[18]) : '', out: r[19] ? String(r[19]) : '', at: r[0] ? new Date(r[0]).toISOString() : '' }));
       return json_({ ok: true, players: list });
     }
 
@@ -413,6 +529,47 @@ function adminCore_(d) {
     }
 
     if (d.action === 'quota') return json_({ ok: true, quota: quota_() });
+
+    if (d.action === 'adminAdd' || d.action === 'adminRemove') {   // owner only: manage the admin team
+      if (who !== OWNER) return json_({ ok: false, error: 'owner' });
+      const extra = jget_(settings_(), 'admins_extra', {});
+      if (d.action === 'adminAdd') {
+        const name = clean_(d.name, 24).toUpperCase().replace(/[^A-Z0-9 _.-]/g, '').trim();
+        if (!name) return json_({ ok: false, error: 'name' });
+        let pin = String(d.newPin || '').trim();
+        if (!pin) { do { pin = String(100000 + Math.floor(Math.random() * 900000)); } while (ADMINS[pin] || extra[pin]); }
+        if (!/^\d{6}$/.test(pin)) return json_({ ok: false, error: 'pin_bad' });
+        if (ADMINS[pin] || extra[pin]) return json_({ ok: false, error: 'pin_taken' });
+        extra[pin] = name; setSet_('admins_extra', JSON.stringify(extra));
+        return json_({ ok: true, pin: pin, name: name });
+      }
+      const p = String(d.target || '');
+      if (ADMINS[p]) return json_({ ok: false, error: 'fixed_admin' });
+      if (!extra[p]) return json_({ ok: false, error: 'not_found' });
+      delete extra[p]; setSet_('admins_extra', JSON.stringify(extra));
+      return json_({ ok: true });
+    }
+
+    if (d.action === 'resultMail') {         // "not selected" / "knocked out, thank you" emails
+      if (!THS.includes(th)) return json_({ ok: false, error: 'th' });
+      if (!OUT_REASONS_[d.reason]) return json_({ ok: false, error: 'reason' });
+      const tags = (d.tags || []).map(t => String(t).toUpperCase());
+      const s = sh_(REG, REG_HEADERS), rows = regRows_(), lost = lostRound_(th);
+      const list = rows.map((r, i) => ({ r: r, row: i + 2 })).filter(x => String(x.r[4]) === 'TH' + th && tags.includes(String(x.r[3]).toUpperCase()) && EMAIL_RE.test(String(x.r[6]).trim()));
+      const note = clean_(d.note, 500);
+      const mk = x => emailOut_({ th: th, name: x.r[1], ign: x.r[2], reason: d.reason, round: lost[String(x.r[3]).toUpperCase()] || '', note: note }, site_());
+      if (d.preview) return json_({ ok: true, count: list.length, quota: quota_(), html: mk(list[0] || { r: ['', 'Player', 'Player', ''] }).html });
+      if (!list.length) return json_({ ok: false, error: 'no_selected' });
+      const q = quota_();
+      if (q >= 0 && q < list.length) return json_({ ok: false, error: 'quota', quota: q, count: list.length });
+      let sent = 0, failed = 0;
+      list.forEach(x => {
+        const res = sendMail_(String(x.r[6]).trim(), mk(x));
+        s.getRange(x.row, 20).setValue(OUT_REASONS_[d.reason] + ' · ' + res + ' · ' + who);
+        if (res.indexOf('Sent') === 0) sent++; else failed++;
+      });
+      return json_({ ok: true, sent: sent, failed: failed, quota: quota_() });
+    }
 
     if (d.action === 'clanmail') {           // send clan details to the final 16 or everyone registered for a TH
       if (!THS.includes(th)) return json_({ ok: false, error: 'th' });
@@ -578,6 +735,39 @@ function adminCore_(d) {
       return json_({ ok: true });
     }
 
+    if (d.action === 'cocKey') {             // owner saves the Clash of Clans API key (kept in the private sheet)
+      if (who !== OWNER) return json_({ ok: false, error: 'owner' });
+      setSet_('coc_key', String(d.key || '').trim()); return json_({ ok: true });
+    }
+    if (d.action === 'heroCaps') {
+      const caps = {}; ['15', '16', '17', '18'].forEach(t => { caps[t] = {}; Object.keys(HERO_CAPS_DEFAULT[t]).forEach(n => { caps[t][n] = Math.max(0, Math.min(200, Number(((d.caps || {})[t] || {})[n]) || 0)); }); });
+      setSet_('hero_caps', JSON.stringify(caps)); return json_({ ok: true });
+    }
+    if (d.action === 'rushcheck') {          // check one player (tag) or every player of a TH
+      const raw = settings_(); if (!raw['coc_key']) return json_({ ok: false, error: 'no_key' });
+      const s = sh_(REG, REG_HEADERS), rows = regRows_();
+      const list = rows.map((r, i) => ({ r: r, row: i + 2 })).filter(x => d.tag ? String(x.r[3]).toUpperCase() === String(d.tag).toUpperCase() : String(x.r[4]) === 'TH' + th);
+      if (!list.length) return json_({ ok: false, error: 'player' });
+      let rushed = 0, done = 0;
+      for (let k = 0; k < list.length; k += 30) {
+        const part = list.slice(k, k + 30), res = rushFetch_(part.map(x => x.r[3]), raw);
+        part.forEach(x => { const v = res[String(x.r[3]).toUpperCase()]; s.getRange(x.row, 21).setValue(v); done++; if (/^RUSHED/.test(v)) rushed++; });
+      }
+      return json_({ ok: true, checked: done, rushed: rushed, result: list.length === 1 ? s.getRange(list[0].row, 21).getValue() : '' });
+    }
+    if (d.action === 'kick') {               // remove a player from the final 16 for a rushed base and email them
+      const s = sh_(REG, REG_HEADERS), rows = regRows_();
+      const i = rows.findIndex(r => String(r[3]).toUpperCase() === String(d.tag || '').toUpperCase());
+      if (i < 0) return json_({ ok: false, error: 'player' });
+      const r = rows[i], row = i + 2, tg = String(r[3]).toUpperCase();
+      if (matAll_().some(m => !m.winner && (String(m.p1.tag).toUpperCase() === tg || String(m.p2.tag).toUpperCase() === tg))) return json_({ ok: false, error: 'kick_bracket' });
+      s.getRange(row, 12).setValue(''); s.getRange(row, 19).setValue('Kicked: rushed base · ' + who);
+      let res = 'No email';
+      if (EMAIL_RE.test(String(r[6]).trim())) res = sendMail_(String(r[6]).trim(), emailOut_({ th: String(r[4]).replace(/\D/g, ''), name: r[1], ign: r[2], reason: 'rushed', note: clean_(d.note, 500) }, site_()));
+      s.getRange(row, 20).setValue(OUT_REASONS_.rushed + ' · ' + res + ' · ' + who);
+      return json_({ ok: true, mail: res });
+    }
+
     if (d.action === 'basecheck') {          // admins only: base looks genuine for the TH (not rushed)
       const s = sh_(REG, REG_HEADERS), rows = regRows_();
       const i = rows.findIndex(r => String(r[3]).toUpperCase() === String(d.tag || '').toUpperCase());
@@ -642,6 +832,19 @@ function adminCore_(d) {
       return json_({ ok: true });
     }
 
+    if (d.action === 'call') {               // admin calls a player to attack: 2-minute walkover timer starts
+      const m = byKey_(matAll_())[d.key];
+      if (!m) return json_({ ok: false, error: 'key' });
+      if (m.winner) return json_({ ok: false, error: 'done' });
+      if (d.side !== 'p1' && d.side !== 'p2') return json_({ ok: false, error: 'side' });
+      if (!m.p1.tag || !m.p2.tag) return json_({ ok: false, error: 'players' });
+      m.called = m.called || {};
+      if (d.on) m.called[d.side] = new Date().toISOString(); else delete m.called[d.side];
+      if (!m.status) m.status = 'live';
+      m.by = who; m.at = new Date().toISOString(); writeMatch_(m);
+      return json_({ ok: true, at: m.called[d.side] || '' });
+    }
+
     if (d.action === 'attack') {             // save one player's attack (players attack one at a time)
       const m = byKey_(matAll_())[d.key];
       if (!m) return json_({ ok: false, error: 'key' });
@@ -650,7 +853,9 @@ function adminCore_(d) {
       if (!m[d.side].tag) return json_({ ok: false, error: 'players' });
       const s = num_(d.s, 0, 3);
       if (s === '') return json_({ ok: false, error: 'stars' });
-      m[d.side].s = s; m[d.side].p = s === 3 ? 100 : num_(d.p, 0, 100); m[d.side].t = num_(d.t, 0, 600);
+      const pv = s === 3 ? 100 : num_(d.p, 0, 100), tv = num_(d.t, 0, 600), bad = statBad_(s, pv, tv);
+      if (bad) return json_({ ok: false, error: bad });
+      m[d.side].s = s; m[d.side].p = pv; m[d.side].t = tv;
       if (!m.status) m.status = 'live';
       m.by = who; m.at = new Date().toISOString(); writeMatch_(m);
       return json_({ ok: true });
@@ -663,6 +868,7 @@ function adminCore_(d) {
       if (d.s1 !== undefined) { m.p1.s = num_(d.s1, 0, 3); m.p1.p = num_(d.p1, 0, 100); m.p1.t = num_(d.t1, 0, 600); }
       if (d.s2 !== undefined) { m.p2.s = num_(d.s2, 0, 3); m.p2.p = num_(d.p2, 0, 100); m.p2.t = num_(d.t2, 0, 600); }
       if (m.p1.s === 3) m.p1.p = 100; if (m.p2.s === 3) m.p2.p = 100;
+      if (!(d.override === 1 || d.override === 2)) { const bad = statBad_(m.p1.s, m.p1.p, m.p1.t) || statBad_(m.p2.s, m.p2.p, m.p2.t); if (bad) return json_({ ok: false, error: bad }); }
       let w, why;
       if (d.override === 1 || d.override === 2) { w = d.override; why = clean_(d.note || 'Decided by admin', 40); }
       else { const r = decide_(m.p1, m.p2); w = r.w; why = r.why; }
@@ -758,7 +964,8 @@ function remindRun_(th, windowMin) {
 }
 function autoRemind() {                 // runs every 10 minutes when automatic reminders are on: reminds matches starting within 30 minutes
   const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) return;
-  try { THS.forEach(th => remindRun_(th, 30)); } finally { lock.releaseLock(); }
+  ACTOR_ = 'Auto reminder';
+  try { THS.forEach(th => remindRun_(th, 30)); } finally { flushLog_(); lock.releaseLock(); }
 }
 
 // ---------- email templates (shared by backend and admin preview) ----------
@@ -919,13 +1126,13 @@ function emailReminder_(d, site) {
     preheader: rn + ' vs ' + (d.opponent || 'TBD') + ' at ' + hm12_(d.time),
     accent: acc, kicker: 'TH' + th + ' · MATCH REMINDER',
     title: 'Your match is <span style="color:#ffc428">coming up</span>',
-    intro: 'Hi ' + esc_(d.ign) + ',<br>Get ready! Join the tournament clan and wait for the admin to say when to attack. If you are not ready <b style="color:#fff">3 minutes</b> after your match is called, your opponent wins by walkover.',
+    intro: 'Hi ' + esc_(d.ign) + ',<br>Get ready! Join the tournament clan and wait for the admin to say when to attack. If you are not ready <b style="color:#fff">2 minutes</b> after you are called to attack, your opponent wins by walkover.',
     body: rows_html_(pairs, acc),
     cta: [{ label: 'Live bracket', url: site.url ? site.url + '#bracket' : '', primary: true }, { label: 'Watch live', url: d.live || site.youtube }],
     footnote: 'Good luck! Follow the tournament rules and the challenges for your Town Hall.'
   }, site);
   return { subject: 'Reminder: ' + rn + ' at ' + hm12_(d.time) + ' · TH' + th + ' · MJ GAMING', html: html,
-           text: 'Hi ' + d.ign + ',\n\nYour ' + rn + ' (match ' + d.m + ') vs ' + (d.opponent || 'TBD') + ' is at ' + hm12_(d.time) + '.' + (d.clan ? '\nClan: ' + d.clan.name + ' ' + d.clan.tag : '') + '\nBe in the clan on time. Not ready 3 minutes after the match is called = walkover.\n\nMJ GAMING' };
+           text: 'Hi ' + d.ign + ',\n\nYour ' + rn + ' (match ' + d.m + ') vs ' + (d.opponent || 'TBD') + ' is at ' + hm12_(d.time) + '.' + (d.clan ? '\nClan: ' + d.clan.name + ' ' + d.clan.tag : '') + '\nBe in the clan on time. Not attacking within 2 minutes of being called = walkover.\n\nMJ GAMING' };
 }
 
 function emailPreInvite_(d, site) {
@@ -948,10 +1155,56 @@ function emailPreInvite_(d, site) {
         ['Wait for the admin', 'Only attack when an admin tells you to. Attacks without permission may be voided.'],
         ['Make the final 16', 'The best performers qualify for the TH' + th + ' knockout bracket. Results are shared by email and on the website.']
       ])
-      + '<div style="margin-top:18px;padding:14px 16px;background:#1a1410;border-left:4px solid #ffc428;font:14px/1.5 Arial,sans-serif;color:#e8d9b5">This invitation is only for you. Please do not share the clan details. If you are not ready 3 minutes after you are called, you may lose your spot.</div>',
+      + '<div style="margin-top:18px;padding:14px 16px;background:#1a1410;border-left:4px solid #ffc428;font:14px/1.5 Arial,sans-serif;color:#e8d9b5">This invitation is only for you. Please do not share the clan details. If you do not attack within 2 minutes of being called, you may lose your spot.</div>',
     cta: [{ label: 'Open clan in game', url: clanLink_(d.clanTag), primary: true }, { label: 'Tournament rules', url: site.url ? site.url + '#rules' : '' }, { label: 'Watch live', url: d.live || site.youtube }],
     footnote: 'Copy the clan tag above and search it in Clash of Clans if the button does not open the game.'
   }, site);
   var text = 'Hi ' + (d.ign || d.name || '') + ",\n\nYou're invited to the TH" + th + ' pre-knockout!\nClan: ' + d.clanName + '\nClan tag: ' + d.clanTag + '\nDate & time: ' + (d.when || 'TBA') + (d.note ? '\nNote: ' + d.note : '') + '\n\nOnly attack when an admin tells you to. Please do not share these clan details.\n\nMJ GAMING';
   return { subject: 'Pre-knockout invite · TH' + th + ' · MJ GAMING CoC Tournament', html: html, text: text };
+}
+
+
+// ---------- result emails: not selected / knocked out ----------
+const OUT_REASONS_ = { rushed: 'Not selected: base', preko: 'Not selected: pre-knockout', unavail: 'Not selected: unavailable', full: 'Not selected: spots full', ko: 'Knocked out', other: 'Not selected' };
+const KO_ROUND_ = { R16: 'Round of 16', QF: 'quarter-finals', SF: 'semi-finals', F: 'Final' };
+function lostRound_(th) {             // player tag -> round they were knocked out in
+  const o = {};
+  matAll_().forEach(m => {
+    if (m.th !== th || !m.winner || m.note === 'Bye') return;
+    const l = m.winner == 1 ? m.p2 : m.p1;
+    if (l && l.tag) o[String(l.tag).toUpperCase()] = m.round;
+  });
+  return o;
+}
+function emailOut_(d, site) {
+  // d: {th, name, ign, reason, round, note}
+  var th = String(d.th), acc = TH_COLOR_[th] || '#ffc428', who = esc_(d.ign || d.name || 'player'), ko = d.reason === 'ko';
+  var rn = KO_ROUND_[d.round] || '';
+  var why = {
+    rushed: ['Base not eligible', 'After checking every TH' + th + ' base, yours looked rushed for this Town Hall (defenses, heroes or walls well below the TH' + th + ' level). To keep every match fair, the final 16 spots went to fully developed bases.'],
+    preko: ['Pre-knockout result', 'You played the pre-knockout stage, but did not finish in the top spots this time, so you missed the final 16. It was close, and we hope you enjoyed the battles.'],
+    unavail: ['Not available', 'We could not reach you or you were not available at the required time, so your spot had to go to another player.'],
+    full: ['All 16 spots filled', 'More players registered for TH' + th + ' than the 16 spots available. You were not picked for the final 16 this time.'],
+    other: ['Registration update', 'You were not selected for the TH' + th + ' final 16 this time.'],
+    ko: ['Knocked out' + (rn ? ' in the ' + rn : ''), 'You fought hard' + (rn ? ' and reached the ' + rn : '') + ', but your run in the TH' + th + ' tournament ends here. GG! Every attack you made was part of the show.']
+  }[d.reason] || ['Registration update', ''];
+  var html = mailShell_({
+    preheader: ko ? 'Thank you for playing in the TH' + th + ' tournament. GG!' : 'TH' + th + ' final 16 update · thank you for registering',
+    accent: acc, kicker: 'TH' + th + (ko ? ' · THANK YOU FOR PLAYING' : ' · REGISTRATION UPDATE'),
+    title: ko ? 'GG, <span style="color:#ffc428">' + who + '</span>!' : 'Thank you,<br><span style="color:#ffc428">' + who + '</span>',
+    intro: 'Hi ' + esc_(d.name || d.ign || '') + ',<br>' + (ko ? 'Thank you for playing in the <b style="color:#fff">MJ GAMING Anniversary Clash of Clans Tournament</b>.'
+      : 'Thank you for registering for the <b style="color:#fff">MJ GAMING Anniversary Clash of Clans Tournament</b>. We are sorry, but you could not be selected for the <b style="color:' + acc + '">TH' + th + '</b> final 16.'),
+    body: '<div style="background:#0d0f15;border:1px solid #262a38;border-left:4px solid ' + acc + ';padding:16px 18px">'
+      + '<div style="font:700 11px Arial,sans-serif;letter-spacing:3px;color:#7d8399;text-transform:uppercase">' + (ko ? 'RESULT' : 'REASON') + '</div>'
+      + '<div style="font:900 20px Arial,sans-serif;color:#ffffff;margin:4px 0 8px">' + esc_(why[0]) + '</div>'
+      + '<div style="font:15px/1.6 Arial,sans-serif;color:#d6d9e4">' + esc_(why[1]) + '</div></div>'
+      + (d.note ? '<div style="margin-top:14px;padding:14px 16px;background:#1a1410;border-left:4px solid #ffc428;font:14px/1.6 Arial,sans-serif;color:#e8d9b5"><b style="color:#ffc428">Message from the admins</b><br>' + esc_(d.note).replace(/\n/g, '<br>') + '</div>' : '')
+      + '<div style="margin-top:16px;font:15px/1.6 Arial,sans-serif;color:#d6d9e4">' + (ko ? 'Stay with us for the rest of the tournament and cheer for the remaining players. We would love to see you again in the next MJ GAMING tournament.'
+        : 'Keep upgrading and keep attacking. We would love to see you in the next MJ GAMING tournament, and you can still watch every match live on the channel.') + '</div>',
+    cta: [{ label: 'Watch live', url: links_()[th] || site.youtube, primary: true }, { label: 'Live bracket', url: site.url ? site.url + '#bracket' : '' }, { label: 'Subscribe', url: site.youtube }],
+    footnote: 'Questions? Use the Support form on the tournament website.'
+  }, site);
+  var text = 'Hi ' + (d.name || d.ign || '') + ',\n\n' + (ko ? 'Thank you for playing in the MJ GAMING Anniversary Clash of Clans Tournament (TH' + th + ').' : 'Thank you for registering for the MJ GAMING Anniversary Clash of Clans Tournament. We are sorry, but you could not be selected for the TH' + th + ' final 16.')
+    + '\n\n' + why[0] + ': ' + why[1] + (d.note ? '\n\nMessage from the admins: ' + d.note : '') + '\n\nWatch live: ' + (links_()[th] || site.youtube) + '\n\nMJ GAMING';
+  return { subject: (ko ? 'GG! Thank you for playing · TH' : 'TH') + th + (ko ? '' : ' final 16 update') + ' · MJ GAMING CoC Tournament', html: html, text: text };
 }

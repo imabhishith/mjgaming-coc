@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta charset="UTF-8">
 <meta name="robots" content="noindex">
 <title>MJ GAMING · Stream overlay</title>
@@ -329,9 +330,8 @@ tick();
 if(P.get('demo'))setInterval(()=>{DEMO_STEP++;tick()},+(P.get('step')||3000)); else setInterval(tick,(CFG.OVERLAY_SECONDS||5)*1000);
 
 // fit the 1920x1080 overlay into smaller windows (phone/laptop preview). In OBS at 1920x1080 the scale stays 1.
-function fitStage(){const s=Math.min(innerWidth/1920,innerHeight/1080);const b=document.body,h=document.documentElement;
-  if(Math.abs(s-1)<.01){b.style.transform='';h.style.cssText='';return}
-  b.style.transformOrigin='0 0';b.style.transform='scale('+s+')';h.style.cssText='width:100vw;height:100vh;overflow:hidden';}
+function fitStage(){const vw=Math.min(innerWidth,screen.width||innerWidth),vh=Math.min(innerHeight,screen.height||innerHeight);
+  const s=Math.min(vw/1920,vh/1080,1);const h=document.documentElement;if(s>.99){document.body.style.zoom='';h.style.width=h.style.height=''}else{document.body.style.zoom=String(s);h.style.width=Math.floor(1920*s)+'px';h.style.height=Math.floor(1080*s)+'px'}}
 addEventListener('resize',fitStage);fitStage();
 </script>
 </body>
