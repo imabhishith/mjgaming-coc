@@ -76,7 +76,7 @@ const ACT_LABEL_ = { delete: 'Deleted registration', editplayer: 'Edited player'
   ticketStatus: 'Changed ticket status', ticketDelete: 'Deleted ticket', clanSave: 'Saved clan details', preInvite: 'Sent pre-knockout invites', announce: 'Updated website banner',
   chal: 'Updated challenges', checkinOpen: 'Check-in open/close', checkinMail: 'Emailed check-in links', checkinSet: 'Check-in (by admin)', time: 'Set match time',
   autotime: 'Auto-filled match times', remind: 'Sent match reminders', autoRemind: 'Automatic reminders on/off', qualify: 'Final 16 tick', basecheck: 'Base check tick',
-  draw: 'Drew the bracket', cocKey: 'Saved CoC API key', heroCaps: 'Updated hero caps', rushcheck: 'Checked rushed bases', kick: 'Kicked player (rushed base)', slot: 'Changed a bracket slot', link: 'Set live link', status: 'Changed match status', attack: 'Saved attack', result: 'Declared winner',
+  draw: 'Drew the bracket', thReg: 'Registration open/close', cocKey: 'Saved CoC API key', heroCaps: 'Updated hero caps', rushcheck: 'Checked rushed bases', kick: 'Kicked player (rushed base)', slot: 'Changed a bracket slot', link: 'Set live link', status: 'Changed match status', attack: 'Saved attack', result: 'Declared winner',
   clear: 'Cleared match result', call: 'Called attack', adminAdd: 'Added admin', adminRemove: 'Removed admin', resultMail: 'Sent not-selected / thank-you emails' };
 function logAdmin_(d, o) {
   const bits = [], tagName = {};
@@ -97,6 +97,7 @@ function logAdmin_(d, o) {
   if (d.action === 'attack') bits.push(String(d.side || '').toUpperCase() + ': ' + d.s + '★ ' + (d.p === undefined ? '' : d.p + '% ') + (d.t ? d.t + 's' : ''));
   if (d.action === 'result') { try { const m = byKey_(matAll_())[d.key]; if (m && m.winner) bits.push(m.p1.name + ' vs ' + m.p2.name + ' · winner ' + (m.winner == 1 ? m.p1.name : m.p2.name) + (m.note ? ' (' + m.note + ')' : '')); } catch (e) {} }
   if (d.action === 'rushcheck') bits.push('checked ' + (o.checked || 0) + ', rushed ' + (o.rushed || 0) + (o.result ? ' · ' + String(o.result).split(' · ').slice(0, 2).join(' ') : ''));
+  if (d.action === 'thReg') bits.push(d.closed ? 'registration CLOSED' : 'registration reopened');
   if (d.action === 'kick') bits.push('email: ' + String(o.mail || ''));
   if (o && o.sent != null) bits.push('sent ' + o.sent + (o.failed ? ', failed ' + o.failed : ''));
   log_('Admin', ACT_LABEL_[d.action] || d.action, d.th, bits.filter(String).join(' · '));
@@ -338,7 +339,7 @@ function publicState_() {
   });
   const ann = jget_(st, 'announce', { on: false });
   return { ok: true, counts: c, finalSize: FINAL_SIZE, qualified: qualified_(rows), links: links_(), matches: matches,
-           announce: ann.on ? ann : { on: false }, chal: chal, checkin: checkin, regClose: REG_CLOSE, regOpen: regOpen_(), now: new Date().toISOString() };
+           announce: ann.on ? ann : { on: false }, chal: chal, checkin: checkin, regClose: REG_CLOSE, regOpen: regOpen_(), thClosed: jget_(st, 'th_closed', {}), now: new Date().toISOString() };
 }
 function doGet() {                    // cached for 5 s so many viewers refreshing at once stay fast
   const cache = CacheService.getScriptCache();
@@ -372,6 +373,7 @@ function register_(d) {
     let tag = String(d.tag || '').toUpperCase().replace(/\s/g, '').replace(/O/g, '0');
     if (tag && tag[0] !== '#') tag = '#' + tag;
     if (!THS.includes(th)) return json_({ ok: false, error: 'th' });
+    if (jget_(settings_(), 'th_closed', {})[th]) return json_({ ok: false, error: 'th_closed' });   // admins closed this TH
     if (!/^#[0289PYLQGRJCUV]{3,12}$/.test(tag)) return json_({ ok: false, error: 'tag' });
     if (!d.name || !d.ign || !d.phone) return json_({ ok: false, error: 'missing' });
     email = String(d.email || '').trim().toLowerCase();
@@ -735,6 +737,12 @@ function adminCore_(d) {
       return json_({ ok: true });
     }
 
+    if (d.action === 'thReg') {              // close or reopen registration for one Town Hall
+      if (!THS.includes(th)) return json_({ ok: false, error: 'th' });
+      const cl = jget_(settings_(), 'th_closed', {});
+      if (d.closed) cl[th] = true; else delete cl[th];
+      setSet_('th_closed', JSON.stringify(cl)); return json_({ ok: true });
+    }
     if (d.action === 'cocKey') {             // owner saves the Clash of Clans API key (kept in the private sheet)
       if (who !== OWNER) return json_({ ok: false, error: 'owner' });
       setSet_('coc_key', String(d.key || '').trim()); return json_({ ok: true });
