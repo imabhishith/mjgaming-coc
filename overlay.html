@@ -185,6 +185,7 @@ body.guides .hole .lbl{display:block}
 .pv.cam{left:1488px;top:86px;width:408px;height:306px;background:linear-gradient(160deg,#2b2f3d,#161821)}
 .pv span{font-family:'Russo One';letter-spacing:3px;font-size:18px;background:rgba(0,0,0,.55);padding:8px 14px}
 .pv.cam i{font-size:120px;color:#4a5068;margin-bottom:10px}
+body.offline::after{content:'RECONNECTING…';position:fixed;right:14px;bottom:10px;font:700 14px Arial;letter-spacing:2px;color:#ff6b62;background:rgba(0,0,0,.6);padding:4px 10px}
 </style>
 </head>
 <body>
@@ -325,7 +326,9 @@ function demoState(){
   if(s>=5)Object.assign(b,{winner:2,note:'Higher destruction %',status:'done',at:new Date().toISOString()});
   return{matches:ms,announce:{on:true,text:'Quarter-finals are live now!'},chal:{19:{items:['No heroes allowed','Only one spell type'],total:3}}};
 }
-async function tick(){let S;try{S=URLX&&!P.get('demo')?await (await fetch(URLX)).json():demoState()}catch(e){return}render(S)}
+let FAILS=0;
+async function tick(){let S;try{S=URLX&&!P.get('demo')?await (await fetch(URLX+(URLX.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'})).json():demoState();FAILS=0}
+  catch(e){FAILS++;document.body.classList.toggle('offline',FAILS>=3);return}document.body.classList.remove('offline');render(S)}
 tick();
 if(P.get('demo'))setInterval(()=>{DEMO_STEP++;tick()},+(P.get('step')||3000)); else setInterval(tick,(CFG.OVERLAY_SECONDS||5)*1000);
 
