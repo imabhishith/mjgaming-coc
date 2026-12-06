@@ -115,12 +115,13 @@ body.guides .hole .lbl{display:block}
 .plate.win{background:linear-gradient(180deg,#2a2210,#0d0b06)}
 .plate.lose{opacity:.38;filter:grayscale(.6)}
 .plate.flash{animation:flash 1.2s ease-out}
-.mid{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:0 -20px;z-index:2}
-.dia{width:78px;height:78px;transform:rotate(45deg);background:linear-gradient(135deg,#1b1d25,#07080b);display:flex;align-items:center;justify-content:center;animation:vsPulse 2.4s ease-in-out infinite}
-.dia .big{transform:rotate(-45deg);font-family:'Teko';font-size:50px;line-height:1;margin-top:6px;background:linear-gradient(90deg,#ffc428,#fff3c4,#ffc428);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
-.dia .big i{-webkit-text-fill-color:var(--gold);color:var(--gold);font-size:34px;margin:0}
-.mid small{font-family:'Russo One';font-size:11px;letter-spacing:2px;color:var(--mute);text-align:center;line-height:1.4;background:#0a0b0f;padding:3px 10px;border-top:1px solid var(--gl)}
-.mid small b{display:block;color:var(--gold);font-size:14px;font-weight:400;letter-spacing:1px}
+.mid{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;margin:0 -20px;z-index:2;padding:4px 0;overflow:visible}
+.dia{flex:none;width:58px;height:58px;margin:13px 0;transform:rotate(45deg);background:linear-gradient(135deg,#1b1d25,#07080b);display:flex;align-items:center;justify-content:center;animation:vsPulse 2.4s ease-in-out infinite}
+.dia .big{transform:rotate(-45deg);font-family:'Teko';font-size:40px;line-height:1;margin-top:5px;background:linear-gradient(90deg,#ffc428,#fff3c4,#ffc428);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
+.dia .big i{-webkit-text-fill-color:var(--gold);color:var(--gold);font-size:26px;margin:0}
+.mid small{font-family:'Russo One';font-size:11px;letter-spacing:2px;color:var(--mute);text-align:center;line-height:1.35;background:#0a0b0f;padding:3px 10px;border-top:1px solid var(--gl);max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mid small:empty{display:none}
+.mid small b{display:block;color:var(--gold);font-size:13px;font-weight:400;letter-spacing:1px;overflow:hidden;text-overflow:ellipsis}
 .conf{position:absolute;left:50%;top:40%;width:10px;height:16px;pointer-events:none;animation:conf 1.6s cubic-bezier(.2,.7,.3,1) forwards}
 
 /* ---------- right column ---------- */
@@ -284,7 +285,7 @@ function render(S){
   ss.innerHTML=live?'<span class="dot"></span>LIVE':st==='ended'?'<i class="fa-solid fa-hourglass-half"></i>&nbsp;WAITING FOR RESULT':st==='done'?'<i class="fa-solid fa-trophy"></i>&nbsp;RESULT':'<i class="fa-solid fa-hourglass-start"></i>&nbsp;STARTING SOON';
   // scoreboard
   const key=m.th+m.round+m.m, newMatch=key!==prev.key;
-  const sideHTML=(p)=>has(p)?`<div class="st">${stars(+p.s)}</div><div class="pt">${p.p}% · ${fmtT(p.t)}</div>`:(live?'<span class="tag yet"><i class="fa-solid fa-crosshairs"></i> YET TO ATTACK</span>':(p.ci&&!w?'<span class="tag ci"><i class="fa-solid fa-circle-check"></i> CHECKED IN</span>':''));
+  const sideHTML=(p)=>has(p)?`<div class="st">${stars(+p.s)}</div><div class="pt">${p.p}% · ${fmtT(p.t)}</div>`:(live?'<span class="tag yet"><i class="fa-solid fa-crosshairs"></i> YET TO ATTACK</span>':'');
   [[1,m.p1],[2,m.p2]].forEach(([k,p])=>{
     $('#n'+k).textContent=p.name||'TBD'; $('#a'+k).innerHTML='<span>'+esc((p.name||'?').slice(0,1).toUpperCase())+'</span>';
     const sig=has(p)?p.s+'|'+p.p+'|'+p.t:''; const was=prev['s'+k];
