@@ -341,12 +341,13 @@ function publicState_() {
   return { ok: true, counts: c, finalSize: FINAL_SIZE, qualified: qualified_(rows), links: links_(), matches: matches,
            announce: ann.on ? ann : { on: false }, chal: chal, checkin: checkin, regClose: REG_CLOSE, regOpen: regOpen_(), thClosed: jget_(st, 'th_closed', {}), now: new Date().toISOString() };
 }
-function doGet() {                    // cached for 5 s so many viewers refreshing at once stay fast
+function doGet(e) {                   // cached for 5 s so many viewers refreshing at once stay fast
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('state');
-  if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
-  const out = JSON.stringify(publicState_());
-  if (out.length < 90000) cache.put('state', out, 5);
+  let out = cache.get('state');
+  if (!out) { out = JSON.stringify(publicState_()); if (out.length < 90000) cache.put('state', out, 5); }
+  const cb = String((e && e.parameter && e.parameter.callback) || '');
+  if (/^[A-Za-z_$][\w$]{0,40}$/.test(cb))   // JSONP for the OBS overlay (works even where fetch is blocked)
+    return ContentService.createTextOutput(cb + '(' + out + ')').setMimeType(ContentService.MimeType.JAVASCRIPT);
   return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
 }
 function bust_() { try { CacheService.getScriptCache().remove('state'); } catch (e) {} }
